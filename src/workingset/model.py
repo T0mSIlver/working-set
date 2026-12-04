@@ -484,7 +484,8 @@ def _model_from_catalog(key: str, row: dict) -> Model:
         if v is not None and not (
                 isinstance(v, (list, tuple)) and len(v) == 2
                 and all(isinstance(x, (int, float)) and not isinstance(x, bool)
-                        and math.isfinite(x) and x > 0 for x in v)):
+                        and (isinstance(x, int) or math.isfinite(x)) and x > 0
+                        for x in v)):
             raise ValueError(f"catalog model {key!r}: {k} must be [kv_bpt, kv_decode_const], "
                              f"two positive byte counts; got {v!r}")
     return Model(**{k: (tuple(v) if k in _CATALOG_TUPLES else v)
