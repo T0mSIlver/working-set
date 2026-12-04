@@ -73,7 +73,7 @@ class Deployment:
     tensor_parallel: int = 1
     replicas: int = 1                    # data-parallel replica groups
     weight_dtype: str = "fp8"            # fp8 | nvfp4
-    kv_dtype: str = "fp8"                # fp8 | fp16
+    kv_dtype: str = "fp8"                # fp8 | fp16 | nvfp4 (models with kv_nvfp4)
     max_num_batched_tokens: int = M.CHUNK_DEFAULT
     max_model_len: int = 180_000
     # vLLM's --max-num-seqs: the scheduler never runs more sequences than this

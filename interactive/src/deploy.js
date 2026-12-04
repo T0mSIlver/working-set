@@ -49,9 +49,10 @@ export function renderDeployCard(op, model, topo, wl, mo, decodeUsers){
     && (when.tp_max === undefined || topo.tp <= when.tp_max));
   // --kv-cache-dtype: fp8_e4m3 / auto unless the catalogue names the
   // model's own (a Hopper-only fp8 spelling, a bfloat16 BF16 arm)
-  const kvDt = { fp8: 'fp8_e4m3', fp16: 'auto', ...ex.kv_cache_dtype };
+  const kvDt = { fp8: 'fp8_e4m3', fp16: 'auto', nvfp4: 'nvfp4', ...ex.kv_cache_dtype };
   const hopper = !CONFIG.GPUS[state.gpu].supports_nvfp4;
-  const kvFlag = state.kv === 'fp8' ? (hopper && kvDt.fp8_hopper || kvDt.fp8) : kvDt.fp16;
+  const kvFlag = state.kv === 'fp8' ? (hopper && kvDt.fp8_hopper || kvDt.fp8)
+    : state.kv === 'nvfp4' ? kvDt.nvfp4 : kvDt.fp16;
   // the base checkpoint's weight format: FP8 unless the catalogue names the
   // model's own (Kimi-K3.1-Pro ships MXFP4 experts and BF16 elsewhere)
   const wName = state.wdt === 'nvfp4' ? 'NVFP4' : (ex.weights ?? 'FP8');
@@ -109,7 +110,7 @@ export function renderDeployCard(op, model, topo, wl, mo, decodeUsers){
     ['Model', esc(base)],
     ['Weights', wName + (state.wover==='p15'?' (+15% deployed)':'')],
     ['Hardware', esc(topo.name)],
-    ['KV cache', state.kv==='fp8'?'FP8 (fp8_e4m3)':'FP16 (auto)'],
+    ['KV cache', state.kv==='fp8'?'FP8 (fp8_e4m3)':state.kv==='nvfp4'?'NVFP4 (nvfp4)':'FP16 (auto)'],
     ['max_model_len', `${fmt(wl.cap,0)} tok`],
     ['max_num_seqs', state.mns !== null
        ? `${fmt(state.mns,0)}${reps>1?' per group':''} (set; ${op.decodeCapped?'sets the decode ceiling':'does not set the decode ceiling'})`

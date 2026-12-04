@@ -81,6 +81,14 @@ FP8 (default) / FP16 and does not model 4-bit KV** — now purely a
 conservatism/accuracy-margin choice on a young serving path, no longer a
 capability constraint. NVFP4 here means *weights only*.
 
+**Owner decision (2026-12-04): an NVFP4 KV arm for the models trained for
+it.** Qwen4-35B-A3B ships quantization-aware trained for an NVFP4 cache and
+its vLLM recipe serves `--kv-cache-dtype nvfp4` on H200 and Blackwell. A model
+gets the arm only when its catalogue row states the cache bytes
+(`kv_nvfp4`); `with_kv_dtype(model, "nvfp4")` refuses every other model, and
+the explorer's NVFP4 KV button is disabled there. FP8 stays the default
+everywhere (`model_qwen4_35ba3b.md` § 2).
+
 ## 4. What actually stays high-precision in NVFP4 checkpoints
 
 **Verified 2026-07-27 against the literal `config.json`:** the real

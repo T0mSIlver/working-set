@@ -67,13 +67,22 @@ deltanet_state (per session, bf16):
 A 262k-token session holds 2.84 GiB of KV (the 35B-A3B: 2.5 GiB, its 10
 layers without the MTP layer or an indexer); a 1M session 11.4 GiB.
 
-**NVFP4 KV, not priced.** The vLLM recipe serves `--kv-cache-dtype nvfp4`
-with `--attention-config.indexer_kv_dtype fp8`: the model is trained for an
-NVFP4 KV cache ("about 3.6x smaller than BF16 K/V"). NVFP4 holds 16 values
-in 8 B plus a 1-B scale, 0.5625 B a value: 11 × 1,024 × 0.5625 + 363 =
-**6,699 B/token**, 1.74x below the FP8 row. The study prices FP8/FP16 KV only
-(`nvfp4.md` #3, owner policy), so the catalogue row is FP8 and the explorer's
-tooltip and deploy card name the gap.
+**NVFP4 KV arm (`kv_nvfp4`).** The vLLM recipe serves `--kv-cache-dtype nvfp4`
+with `--attention-config.indexer_kv_dtype fp8`, on H200 as on Blackwell: the
+model is trained for an NVFP4 KV cache ("about 3.6x smaller than BF16 K/V").
+NVFP4 holds 16 values in 8 B plus a 1-B FP8 scale, 0.5625 B a value, and the
+indexer keys stay FP8:
+
+```
+kv_nvfp4[0] = 11 x 2 x 256 x 2 x 0.5625 + 363 =      6,699 B/token (1.74x below FP8)
+kv_nvfp4[1] = 10 x 2,048 x 1,024 x 0.5625     = 11,796,480 B per active sequence per step
+```
+
+The ratio to BF16 K/V, 2 / 0.5625 = 3.56, is the recipe's "about 3.6x", so
+the cache rows carry no padding the arithmetic misses. FP8 stays the base
+row; the KV dtype control's NVFP4 arm prices this one (owner decision
+2026-12-04, `nvfp4.md` #3). On one H200 the pool grows from 7.05M to 12.24M
+tokens.
 
 ## 3. Decode reads — QSA
 
@@ -162,8 +171,9 @@ image `vllm/vllm-openai:qwen4`. One GPU: H200 or datacenter Blackwell.
 
 ## 6. Open assumptions
 
-1. **KV dtype.** Priced FP8; the recipe's NVFP4 cache stores 1.74x less
-   (§ 2). Pricing it needs an NVFP4-KV arm the study does not have.
+1. **NVFP4 KV layout.** The 0.5625 B a value matches the recipe's 3.6x
+   against BF16; vLLM's page layout for Qwen4's NVFP4 cache was not read,
+   and no startup log has measured the pool yet.
 2. **Acceptance** 0.971 is the 27B's measurement carried over; MTP here was
    "trained with multi-steps" and the recipe drafts 3.
 3. **Indexer entries** carry a 4-B scale (132 B) as on Qwen3.8-Flash-Next;

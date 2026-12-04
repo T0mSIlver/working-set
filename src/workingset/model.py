@@ -322,9 +322,18 @@ class Model:
     # fp8_ds_mla only) — with_kv_dtype("fp16") then raises.
     kv_fp16_ok: bool = True
     # The KV dtype these constants currently price ("fp8" = the study
-    # baseline; with_kv_dtype("fp16") stamps "fp16"). Exists so
+    # baseline; with_kv_dtype stamps "fp16" or "nvfp4"). Exists so
     # check_dtype_supported can see which arm it is being asked to price.
     kv_dtype: str = "fp8"
+    # (kv_bpt, kv_decode_const) of the NVFP4 KV arm, for a model trained for
+    # an NVFP4 cache and served that way by its vLLM recipe
+    # (`--kv-cache-dtype nvfp4`); None = the arm does not exist and
+    # with_kv_dtype("nvfp4") raises. Stated per model, not derived: the
+    # attention K/V take 0.5625 B a value (4 bits + one FP8 scale per 16)
+    # while an indexer cache keeps its own width, which only the model's
+    # note can say. kv_index_bpt and kv_decode_bpt (the indexer) are
+    # unchanged. Owner decision 2026-12-04 (research/nvfp4.md #3).
+    kv_nvfp4: tuple | None = None
     # True for models whose FP8 KV cache is BLACKWELL-ONLY (GLM-5.3-Flash:
     # "Hopper ... must run BF16 KV" — vLLM recipe). check_dtype_supported
     # then REFUSES the fp8-KV arm on non-Blackwell parts, so every H200
@@ -461,7 +470,7 @@ class Model:
 
 # The constants themselves live in data/catalog.toml, shared with the
 # explorer (scripts/catalog.py writes interactive/src/catalog.js from it).
-_CATALOG_TUPLES = ("nvfp4_w", "kv_hopper_fp8", "vllm_tp")
+_CATALOG_TUPLES = ("nvfp4_w", "kv_hopper_fp8", "kv_nvfp4", "vllm_tp")
 
 
 def _model_from_catalog(key: str, row: dict) -> Model:
@@ -505,8 +514,9 @@ def tokens_per_step(acceptance, k: int) -> float:
 # calibration always uses the FP8 27B constants (the anchor's definition), so
 # switching dtype never re-calibrates the reserve. Sanity: the FP16 27B pool
 # comes out at 1.385M tokens, inside the baseline's measured FP16 interval
-# [1.139M, 1.399M].
-KV_DTYPES = ("fp8", "fp16")
+# [1.139M, 1.399M]. NVFP4 KV exists only on a model whose catalogue row
+# states it (kv_nvfp4): the models trained for it, as their recipe serves them.
+KV_DTYPES = ("fp8", "fp16", "nvfp4")
 
 def with_kv_dtype(model: Model, kv_dtype: str) -> Model:
     """Return `model` configured for the given KV-cache dtype."""
@@ -523,6 +533,15 @@ def with_kv_dtype(model: Model, kv_dtype: str) -> Model:
                          "with_gpu (it would double the GPU's FP8 row)")
     if kv_dtype == "fp8":
         return model
+    if kv_dtype == "nvfp4":
+        if model.kv_nvfp4 is None:
+            raise ValueError(
+                f"{model.name}: no NVFP4 KV arm. The study prices NVFP4 KV only "
+                "for a model trained for it, whose catalogue row states its "
+                "cache bytes (kv_nvfp4; research/nvfp4.md #3)")
+        kv_bpt, kv_decode_const = model.kv_nvfp4
+        return replace(model, kv_bpt=kv_bpt, kv_decode_const=kv_decode_const,
+                       kv_dtype="nvfp4", name=model.name + " [NVFP4 KV]")
     if not model.kv_fp16_ok:
         raise ValueError(
             f"{model.name}: FP16 KV is not servable (vLLM requires a quantized "
@@ -544,7 +563,8 @@ def with_kv_dtype(model: Model, kv_dtype: str) -> Model:
 # All MODELS constants are the FP8 serving checkpoints (the study baseline).
 # "nvfp4" swaps in the per-model NVFP4-checkpoint weight bytes (derived in
 # research/nvfp4.md and the per-model notes). Weights ONLY: kv_bpt and the
-# recurrent state are untouched (4-bit KV is deliberately not modelled), and
+# recurrent state are untouched (an NVFP4 cache is the KV switch's own arm,
+# with_kv_dtype(model, "nvfp4")), and
 # the FP8-anchored reserve calibration never re-runs. The resulting model is
 # only usable on GPUs with native FP4 (check_dtype_supported gates it).
 WEIGHT_DTYPES = ("fp8", "nvfp4")
@@ -4204,6 +4224,22 @@ def _selfcheck():
     assert q44.w_route_total == 256 * 1_769_496 * 40
     assert q44.w_decode_shared == q4.w_decode_shared            # experts-only NVFP4
     assert q4.state_fp32_ok and q4.kv_fp16_ok
+    # NVFP4 KV (vLLM recipe, trained for it): the 11 attention layers' K/V at
+    # 0.5625 B a value, the indexer keys fp8 (indexer_kv_dtype fp8)
+    q4n = with_kv_dtype(q4, "nvfp4")
+    assert q4n.kv_bpt == 11 * 2 * 256 * 2 * 0.5625 + 11 * 132 / 4 == 6_699
+    assert q4n.kv_decode_const == 10 * 2_048 * 1_024 * 0.5625
+    assert (q4n.kv_index_bpt, q4n.kv_decode_bpt) == (q4.kv_index_bpt, q4.kv_decode_bpt)
+    assert q4n.kv_dtype == "nvfp4" and q4n.name.endswith("[NVFP4 KV]")
+    assert with_gpu(q4n, "H200") is q4n                         # the recipe serves it on H200 too
+    assert kv_pool_tokens(q4n, topology_grid(1, 1, "H200")) > kv_pool_tokens(q4, topology_grid(1, 1, "H200"))
+    for bad_call in (lambda: with_kv_dtype(q4n, "nvfp4"),         # one-way door
+                     lambda: with_kv_dtype(MODELS["35BA3B"], "nvfp4")):   # not trained for it
+        try:
+            bad_call(); raise AssertionError("expected ValueError")
+        except ValueError:
+            pass
+    assert [k for k in MODELS if MODELS[k].kv_nvfp4 is not None] == ["Q4A3B"]
 
     # GLM-5.3-Flash identities (research/model_glm53flash.md)
     g53 = MODELS["GLM53F"]
@@ -4966,6 +5002,8 @@ def _selfcheck():
         for mk in MODELS:
             if dtype == "fp16" and not MODELS[mk].kv_fp16_ok:
                 continue   # Mistral-Large-4 / DSv4-Flash (CSA) / DSv4.1-Flash (CSA2): FP16 KV not servable
+            if dtype == "nvfp4" and MODELS[mk].kv_nvfp4 is None:
+                continue   # NVFP4 KV only on the models trained for it
             if dtype == "fp8" and MODELS[mk].kv_fp8_blackwell_only:
                 continue   # GLM-5.3-Flash: fp8 KV is Blackwell-only and these
                            # legacy topologies are all H200 — its H200 arm is

@@ -599,9 +599,11 @@ def legal_deployments():
                 wdts.append("nvfp4")
             for wdt in wdts:
                 base = base0 if wdt == "fp8" else M.with_weight_dtype(base0, wdt)
-                for kv in ("fp8", "fp16"):
+                for kv in ("fp8", "fp16", "nvfp4"):
                     if kv == "fp16" and not base.kv_fp16_ok:
                         continue
+                    if kv == "nvfp4" and base.kv_nvfp4 is None:
+                        continue   # only the models trained for an NVFP4 cache
                     if (kv == "fp8" and base.kv_fp8_blackwell_only
                             and not g.supports_nvfp4):
                         continue
