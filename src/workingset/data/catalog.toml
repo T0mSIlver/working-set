@@ -1066,3 +1066,90 @@ flags = ["--trust-remote-code"]
 
 [[models.K31P.explorer.recipe]]
 note = "Kimi-K3.1-Pro ships in the vllm/vllm-openai:kimi-k31 image only (no vLLM wheel includes it yet, vllm#65685, 2026-11-05); the recipe adds --load-format fastsafetensors on Blackwell to load the 1.56 TB faster"
+
+# MoE 35B-A3B (+20B n-gram table, +2B MTP), open weights (2026-12-03,
+# Apache 2.0). Qwen3.8-Flash-Next's architecture at Qwen3.6-35B-A3B's
+# size: the 35B-A3B's 40 layers (30 Gated DeltaNet + 10 attention, 256
+# experts / 8 routed, kink n = 32) with the attention layers turned into
+# QSA (a top-2048 sparse read behind a ratio-4 compressed indexer), 4-branch
+# hyper-connections and a 20.5 GB FP8 n-gram table that vLLM keeps in host
+# memory. The FP8 checkpoint keeps everything but the experts and the table
+# in BF16, so the always-active read is 4.63 GB a step, 2.4x the 35B-A3B's.
+# vLLM's recipe serves an NVFP4 KV cache (quantization-aware trained); this
+# table prices FP8 KV like every other model. research/model_qwen4_35ba3b.md.
+[models.Q4A3B]
+name = "Qwen4-35B-A3B (MoE, ~3B active, QSA+n-gram)"
+kv_bpt = 11_627                  # 11 attn (10 + the MTP layer) x 2 KV x 256 x 2(K,V) x 1B
+                                 # + 11 x 132/4 indexer (128 fp8 + 4 B fp32 scale per entry)
+                                 # = 11,264 + 363; decode (kv_decode_*) excludes the MTP layer
+kv_index_bpt = 363               # the single-head indexer share of kv_bpt: replicates x tp
+deltanet_state = 33_423_360      # 30 DN layers x 32 vheads x 128x128 bf16 + conv (8,192 x 4),
+                                 # byte-identical to the 35B-A3B's
+w_resident = 39_676_106_232      # FP8 ckpt metadata.total_size 60,156,564,986 (shard-header-
+                                 # verified) less the n-gram table, in host memory
+w_engram = 20_480_458_754        # n-gram table: 128 shards x 1,250,028 x 128 FP8 + a BF16 scale
+w_decode_shared = 4_633_586_200  # exact per-tensor ledger sum, BF16 always-active:
+                                 # DN 2.02 + lm_head 1.02 + hyper-conns 0.69 + attn 0.57
+                                 # + shared exp 0.25 + PLE 0.04 + routers 0.04
+                                 # (n-gram/embed lookups excluded)
+w_route_pertok = 1_006_878_720   # 8 experts x 3,146,496 B (FP8 + f32 block scales) x 40
+w_route_total = 32_220_119_040   # 256 experts (kink at n = 256/8 = 32)
+layers = 40
+rec_layers = 30
+draft_layers = 1
+# draft pass: MTP layer always-active 106,636,800 B BF16 (the module less
+# its 256 FP8 experts) + lm_head 1,017,118,720 B BF16; 8 routed experts x
+# 3,146,496 per position (research/model_qwen4_35ba3b.md #4)
+w_draft = 1.124e9
+w_draft_route_pertok = 25_171_968
+# acceptance: the 27B's measured 0.971, carried to its Qwen MTP-head sibling; unmeasured
+acceptance = 0.971
+spec_tokens = 3                  # num_speculative_tokens: vLLM recipe
+# RadixArk/Qwen4-35B-A3B-NVFP4 (ModelOpt, 2026-12-03), MEASURED from every
+# shard header: routed experts of the 40 main layers NVFP4 (1,769,496
+# B/expert, x0.5624 of FP8); n-gram table, attention, DeltaNet, heads
+# byte-identical; MTP experts BF16 (1.61 GB, FP8 0.81 GB).
+nvfp4_w = [
+    26_380_735_992,  # 46,861,194,748 less the 20,480,458,756 n-gram table
+    4_633_586_200,
+    566_238_720,  # 8 experts x 1,769,496 B x 40
+    18_119_639_040,  # 256 experts x 1,769,496 B x 40
+]
+kv_decode_bpt = 320              # QSA indexer scan: 10 layers x 128 B / ratio 4 per ctx tok
+kv_decode_const = 20_971_520     # 10 layers x top-2048 x 1,024 B full-KV reads per seq
+kv_decode_topk = 2_048           # indexer_budget, read in token space
+max_ctx = 1_048_576              # native (max_position_embeddings; the card: "1,048,576 natively")
+# prefill: MoE active GEMM params excl embed/lm_head/n-gram lookups
+# (2.81e9 from the shard-header ledger; card "3B activated"). Quadratic
+# term priced as DENSE attention on the 10 QSA layers: an upper bound.
+params_prefill = 2.81e9
+attn_layers = 10
+attn_d = 4096                    # = 16 * 256
+kv_heads = 2                     # GQA 16/2 on the 10 QSA layers; the DeltaNet state shards (32 v-heads)
+vllm_tp = [1, 2, 4, 8, 16]       # TP sizes vLLM 0.33.0 accepts (ws catalog; research/kv_tp_sharding.md #6)
+
+[models.Q4A3B.quality]  # AA ran 4.1 only (42/198 = 21.2%, xhigh, read 2026-12-04); no 2.1 or 4.0 run
+aa = "qwen4-35b-a3b"
+
+[models.Q4A3B.provenance]
+weights = { kind = "measured", note = "the FP8 checkpoint's total_size, shard-header-verified, less the n-gram table", ref = "research/model_qwen4_35ba3b.md" }
+weights_nvfp4 = { kind = "measured", note = "RadixArk/Qwen4-35B-A3B-NVFP4, every shard header", ref = "research/model_qwen4_35ba3b.md" }
+kv = { kind = "derived", basis = "config", note = "11 attention layers × 2 KV heads × 256 plus the indexer, FP8", ref = "research/model_qwen4_35ba3b.md" }
+decode = { kind = "derived", basis = "checkpoint", note = "exact per-tensor ledger from the shard headers", ref = "research/model_qwen4_35ba3b.md" }
+draft = { kind = "derived", basis = "checkpoint", note = "MTP layer and lm_head from the shard headers", ref = "research/model_qwen4_35ba3b.md" }
+acceptance = { kind = "measured", model = "27B", note = "Qwen3.8-27B's 0.971, carried to its Qwen MTP-head sibling; unmeasured on this model" }
+prefill = { kind = "derived", basis = "checkpoint", note = "active GEMM parameters from the shard-header ledger; attention priced dense, an upper bound", ref = "research/model_qwen4_35ba3b.md" }
+quality = { kind = "measured", note = "Artificial Analysis ran Terminal-Bench 4.1 only, which the study does not carry yet" }
+
+[models.Q4A3B.explorer]
+short = "Q4-35B-A3B"
+tip = "Qwen4-35B-A3B — MoE, ~3B active (+20.5 GB FP8 n-gram table in host memory): 40 layers (30 DeltaNet + 10 QSA sparse attention) → 11.4 KiB/token stored with the MTP layer, decode reads the top 2,048 tokens + an indexer scan; 256 experts / 8 routed (kink at n = 32) and a 31.9 MiB bf16 state per session. 39.7 GB on the GPUs: fits one H200, the vLLM recipe's TP1. Everything but the experts stays BF16, so each step reads 4.63 GB before any expert. vLLM's recipe runs an NVFP4 KV cache (trained for it, ~1.7x smaller than FP8); the page prices FP8. NVFP4 weights: RadixArk's ModelOpt checkpoint, routed experts only. No Terminal-Bench 2.1 or 4.0 run at AA (4.1: 21.2%). 1M native context."
+speculative_config = '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}'
+
+[[models.Q4A3B.explorer.recipe]]
+at = 1
+flags = ["--trust-remote-code"]
+
+[[models.Q4A3B.explorer.recipe]]
+flags = ["--attention-config.indexer_kv_dtype fp8"]
+note = "Qwen4 ships in the vllm/vllm-openai:qwen4 image; the recipe serves --kv-cache-dtype nvfp4 (the model is trained for it), which the page does not price"

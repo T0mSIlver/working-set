@@ -82,7 +82,8 @@ Read from the per-model pages' embedded dataset (`terminalbenchV21` and
 Mistral-Large-4 joined, from the same dataset, whose fields are now named
 `terminalBench21` and `terminalBench40`. Every AA figure read on 2026-09-10 was
 unchanged. Kimi-K3.1-Pro's row was read 2026-11-05, when it joined; the
-other rows were not re-read that day. Percent = runs passed / 267 (2.1) or
+other rows were not re-read that day. Qwen4-35B-A3B's row was read 2026-12-04, when it joined; the page also
+lists a `terminalBench41` field, which the other rows were not checked for. Percent = runs passed / 267 (2.1) or
 / 198 (4.0).
 
 | Explorer key | AA slug | AA name | TB 2.1 | runs | TB 4.0 | runs | AA release date |
@@ -100,6 +101,7 @@ other rows were not re-read that day. Percent = runs passed / 267 (2.1) or
 | `GLM53F` | `glm-5-3-flash` | GLM-5.3-Flash (max) | **84.3%** | 225 | **32.8%** | 65 | 2026-08-26 |
 | `ML4` | `mistral-large-4` | Mistral Large 4 (High) — **read 2026-11-04**, when the model joined the study. AA has no 2.1 run. Mistral's technical report claims 41.0% on 4.0, labelled "AA Coding Agent Index", a different AA index run inside coding agents: it is Large 4 in Mistral Vibe at high effort, 41.4% (82/198), the largest agent-over-mini-swe-agent gain AA shows for any model (+16.7; most models sit within ±4). This column is AA's mini-swe-agent run (`model_mistral_large4.md` § 9) | — | — | **24.7%** | 49 | 2026-10-29 |
 | `K31P` | `kimi-k3-1-pro` | Kimi K3.1 Pro (AA labels no effort; the card's default is max) — **read 2026-11-05**, when the model joined the study. AA has no 2.1 run. Moonshot's card reports 65.7% on 4.0, run in Claude Code; AA's mini-swe-agent run lands 1.5 points above it, so the score holds across two harnesses, unlike Mistral-Large-4's (`model_kimi_k31pro.md` § 9) | — | — | **67.2%** | 133 | 2026-10-23 |
+| `Q4A3B` | `qwen4-35b-a3b` | Qwen4 35B A3B (xhigh) — **read 2026-12-04**, when the model joined the study. AA has no 2.1 and no 4.0 run: it ran **Terminal-Bench 4.1** only, 21.2% (42/198), the figure Qwen's card cites. The study does not carry 4.1, so the model has no point on chart H and its frontier rows are unscored (`model_qwen4_35ba3b.md` § 6) | — | — | — | — | 2026-12-04 |
 
 A `—` in a 4.0 column is **no run**; a **0.0%** is a *measured* zero (0 of
 198 runs passed) and is plotted. The two are different facts and the

@@ -99,7 +99,9 @@ export function unitChecks(){
                  minTpFor(CONFIG.MODELS["ML4"],"B300")===5 &&
                  minTpFor({...CONFIG.MODELS["ML4"], w_resident: CONFIG.MODELS["ML4"].nvfp4_w[0]},"B300")===3 &&
                  minTpFor(withGpu(CONFIG.MODELS["K31P"],"H200"),"H200")===13 &&
-                 minTpFor(CONFIG.MODELS["K31P"],"B300")===7, "min TP per model/part");
+                 minTpFor(CONFIG.MODELS["K31P"],"B300")===7 &&
+                 minTpFor(CONFIG.MODELS["Q4A3B"],"H200")===1 &&
+                 minTpFor(CONFIG.MODELS["Q4A3B"],"B300")===1, "min TP per model/part");
   // (GLM-5.3-Flash prices as its BF16-KV arm on any H200 topology — the fp8
   // arm THROWS there, asserted below with the rest of its identities)
   for (const mk of ["MM35","GLM52","DSV4F","DSV4FV","DSV41F","Q38FN","GLM53F","ML4","K31P"])
@@ -121,7 +123,7 @@ export function unitChecks(){
   // every default ("dcp") topology at a TP the KV heads divide stores ONE
   // copy; "replicate" pays tp/kv_heads copies past the heads, and the
   // single-latent models pay it at every tp > 1
-  for (const [mk, heads] of [["27B",4],["35BA3B",2],["MM35",8],["GLM52",1],["DSV4F",1],["DSV4FV",1],["DSV41F",1],["Q38FN",2],["GLM53F",1],["ML4",1],["K31P",1]]){
+  for (const [mk, heads] of [["27B",4],["35BA3B",2],["MM35",8],["GLM52",1],["DSV4F",1],["DSV4FV",1],["DSV41F",1],["Q38FN",2],["GLM53F",1],["ML4",1],["K31P",1],["Q4A3B",2]]){
     const m = CONFIG.MODELS[mk];
     console.assert(m.kv_heads === heads, mk+" kv_heads");
     for (const tp of [1,2,4,8]){
@@ -392,6 +394,20 @@ export function unitChecks(){
   console.assert(withKvDtype(ds4, "fp16") === ds4 && withKvDtype(q38, "fp8") === q38 &&
                  withKvDtype(glm, "fp16").kv_bpt === 2*glm.kv_bpt,
     "withKvDtype: identity on refused-FP16 models and on fp8; GLM-5.3 doubles (BF16 servable)");
+  // Qwen4-35B-A3B identities (research/model_qwen4_35ba3b.md; mirror _selfcheck)
+  const q4 = CONFIG.MODELS["Q4A3B"];
+  console.assert(q4.kv_bpt === 11*2*256*2 + 11*132/4 && q4.kv_index_bpt === 11*132/4,
+    "Q4A3B kv_bpt = 10 QSA layers + the MTP layer's KV + ratio-4 compressed indexer keys");
+  console.assert(q4.deltanet_state === CONFIG.MODELS["35BA3B"].deltanet_state,
+    "Q4A3B per-session state = the 35B-A3B's (same DeltaNet widths)");
+  console.assert(q4.w_route_pertok === 8*3146496*40 && q4.w_route_total === 256*3146496*40,
+    "Q4A3B expert bytes (FP8 + f32 block scales); kink at n = 256/8 = 32");
+  console.assert(q4.kv_decode_bpt === 10*128/4 && q4.kv_decode_const === 10*2048*1024 &&
+                 q4.kv_decode_topk === 2048, "Q4A3B QSA sparse-decode pricing");
+  console.assert(q4.w_decode_shared === 4633586200 && q4.w_resident + q4.w_engram === 60156564986,
+    "Q4A3B shared read = the exact BF16 ledger sum; resident + n-gram table = total_size");
+  console.assert(q4.nvfp4_w[3] === 256*1769496*40 && q4.nvfp4_w[1] === q4.w_decode_shared,
+    "Q4A3B NVFP4 changes the routed experts only");
   // GLM-5.3-Flash identities (research/model_glm53flash.md; mirror _selfcheck)
   const g53 = CONFIG.MODELS["GLM53F"];
   console.assert(g53.kv_bpt === 12*512 + 12*132/4,

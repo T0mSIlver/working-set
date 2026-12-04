@@ -73,6 +73,7 @@ const LEDGER = {
   "GLM53F": { tb21: 225, tb40:  65 },
   "ML4":    { tb21: null, tb40:  49 },
   "K31P":   { tb21: null, tb40: 133 },
+  "Q4A3B":  { tb21: null, tb40: null },
 };
 
 test('CONFIG.QUALITY is the ledger in research/terminal_bench.md', () => {

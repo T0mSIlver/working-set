@@ -1270,6 +1270,112 @@ export const CATALOG = {
      }
     ]
    }
+  },
+  "Q4A3B": {
+   "name": "Qwen4-35B-A3B (MoE, ~3B active, QSA+n-gram)",
+   "kv_bpt": 11627,
+   "kv_index_bpt": 363,
+   "deltanet_state": 33423360,
+   "w_resident": 39676106232,
+   "w_engram": 20480458754,
+   "w_decode_shared": 4633586200,
+   "w_route_pertok": 1006878720,
+   "w_route_total": 32220119040,
+   "layers": 40,
+   "rec_layers": 30,
+   "draft_layers": 1,
+   "w_draft": 1124000000.0,
+   "w_draft_route_pertok": 25171968,
+   "acceptance": 0.971,
+   "spec_tokens": 3,
+   "nvfp4_w": [
+    26380735992,
+    4633586200,
+    566238720,
+    18119639040
+   ],
+   "kv_decode_bpt": 320,
+   "kv_decode_const": 20971520,
+   "kv_decode_topk": 2048,
+   "max_ctx": 1048576,
+   "params_prefill": 2810000000.0,
+   "attn_layers": 10,
+   "attn_d": 4096,
+   "kv_heads": 2,
+   "vllm_tp": [
+    1,
+    2,
+    4,
+    8,
+    16
+   ],
+   "quality": {
+    "aa": "qwen4-35b-a3b"
+   },
+   "provenance": {
+    "weights": {
+     "kind": "measured",
+     "note": "the FP8 checkpoint's total_size, shard-header-verified, less the n-gram table",
+     "ref": "research/model_qwen4_35ba3b.md"
+    },
+    "weights_nvfp4": {
+     "kind": "measured",
+     "note": "RadixArk/Qwen4-35B-A3B-NVFP4, every shard header",
+     "ref": "research/model_qwen4_35ba3b.md"
+    },
+    "kv": {
+     "kind": "derived",
+     "basis": "config",
+     "note": "11 attention layers × 2 KV heads × 256 plus the indexer, FP8",
+     "ref": "research/model_qwen4_35ba3b.md"
+    },
+    "decode": {
+     "kind": "derived",
+     "basis": "checkpoint",
+     "note": "exact per-tensor ledger from the shard headers",
+     "ref": "research/model_qwen4_35ba3b.md"
+    },
+    "draft": {
+     "kind": "derived",
+     "basis": "checkpoint",
+     "note": "MTP layer and lm_head from the shard headers",
+     "ref": "research/model_qwen4_35ba3b.md"
+    },
+    "acceptance": {
+     "kind": "measured",
+     "model": "27B",
+     "note": "Qwen3.8-27B's 0.971, carried to its Qwen MTP-head sibling; unmeasured on this model"
+    },
+    "prefill": {
+     "kind": "derived",
+     "basis": "checkpoint",
+     "note": "active GEMM parameters from the shard-header ledger; attention priced dense, an upper bound",
+     "ref": "research/model_qwen4_35ba3b.md"
+    },
+    "quality": {
+     "kind": "measured",
+     "note": "Artificial Analysis ran Terminal-Bench 4.1 only, which the study does not carry yet"
+    }
+   },
+   "explorer": {
+    "short": "Q4-35B-A3B",
+    "tip": "Qwen4-35B-A3B — MoE, ~3B active (+20.5 GB FP8 n-gram table in host memory): 40 layers (30 DeltaNet + 10 QSA sparse attention) → 11.4 KiB/token stored with the MTP layer, decode reads the top 2,048 tokens + an indexer scan; 256 experts / 8 routed (kink at n = 32) and a 31.9 MiB bf16 state per session. 39.7 GB on the GPUs: fits one H200, the vLLM recipe's TP1. Everything but the experts stays BF16, so each step reads 4.63 GB before any expert. vLLM's recipe runs an NVFP4 KV cache (trained for it, ~1.7x smaller than FP8); the page prices FP8. NVFP4 weights: RadixArk's ModelOpt checkpoint, routed experts only. No Terminal-Bench 2.1 or 4.0 run at AA (4.1: 21.2%). 1M native context.",
+    "speculative_config": "{\"method\":\"mtp\",\"num_speculative_tokens\":3,\"index_share_for_mtp_iteration\":true}",
+    "recipe": [
+     {
+      "at": 1,
+      "flags": [
+       "--trust-remote-code"
+      ]
+     },
+     {
+      "flags": [
+       "--attention-config.indexer_kv_dtype fp8"
+      ],
+      "note": "Qwen4 ships in the vllm/vllm-openai:qwen4 image; the recipe serves --kv-cache-dtype nvfp4 (the model is trained for it), which the page does not price"
+     }
+    ]
+   }
   }
  },
  "defaults": {
@@ -1432,6 +1538,16 @@ export const CATALOG = {
      "acceptance": "measured",
      "prefill": "derived from the checkpoint",
      "quality": "measured"
+    },
+    "Q4A3B": {
+     "weights": "measured",
+     "weights_nvfp4": "measured",
+     "kv": "derived from the config",
+     "decode": "derived from the checkpoint",
+     "draft": "derived from the checkpoint",
+     "acceptance": "fitted on Qwen3.8-27B and transferred",
+     "prefill": "derived from the checkpoint",
+     "quality": "measured"
     }
    }
   },
@@ -1551,6 +1667,16 @@ export const CATALOG = {
      "decode": "derived from the checkpoint",
      "draft": "derived from the checkpoint",
      "acceptance": "measured",
+     "prefill": "derived from the checkpoint",
+     "quality": "measured"
+    },
+    "Q4A3B": {
+     "weights": "measured",
+     "weights_nvfp4": "measured",
+     "kv": "derived from the config",
+     "decode": "derived from the checkpoint",
+     "draft": "derived from the checkpoint",
+     "acceptance": "fitted on Qwen3.8-27B and transferred",
      "prefill": "derived from the checkpoint",
      "quality": "measured"
     }
