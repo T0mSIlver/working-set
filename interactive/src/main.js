@@ -699,7 +699,7 @@ setupHover('chartD','ttD',()=>chartDGeom,(n,dc)=>{
     const cen = r.op.binding==='decode' && r.censored ? '≥ ' : '';
     tt.innerHTML=`<div class="tth">${esc(frontierRowName(r))}${r.key===geom.curKey?' — yours':''}</div>`
       +`<div class="row"><span class="sw" style="background:${best.color}"></span>binds on ${esc(PLANNER_LABEL[r.op.binding])} · ${on?(geom.tied.has(r)?`efficient: within ${fmt((SAME_MODEL_TIE-1)*100,0)}% of a cheaper split`:'efficient'):'dominated'}</div>`
-      // both versions, active one first: the tooltip is where a reader checks
+      // every version, active one first: the tooltip is where a reader checks
       // whether the axis they are on is the whole story for this model
       +Object.entries(CONFIG.BENCHES)
         .sort(([a],[b]) => (a===state.bench?0:1)-(b===state.bench?0:1))

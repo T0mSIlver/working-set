@@ -30,7 +30,7 @@ function frontierColumns(){
   const cols = [{ key:'name', head:'configuration', asc:true, sort:r => frontierRowName(r),
                   cell:r => `<td>${esc(frontierRowName(r))}</td>` }];
   // the model's scores, not the row's: every split of a model shares them.
-  // The active benchmark is always shown; the other one is opt-in.
+  // The active benchmark is always shown; the other versions are opt-in.
   for (const [k, b] of Object.entries(CONFIG.BENCHES)){
     if (k !== state.bench && !OPTIONAL.otherBench) continue;
     cols.push({ key:'bench:'+k, head:b.label, num:true, sort:r => frontierScore(r, k),
@@ -98,8 +98,8 @@ export function renderFrontierTable(rows, curKey){
     if (na || nb) return na - nb || i - j;
     return (typeof a === 'string' ? a.localeCompare(b) : a - b) * sortDir || i - j;
   }).map(([r]) => r) : rows;
-  const other = Object.entries(CONFIG.BENCHES).find(([k]) => k !== state.bench);
-  const picks = [['otherBench', other ? other[1].label : 'other benchmark'], ['headroom', 'headroom'],
+  const others = Object.entries(CONFIG.BENCHES).filter(([k]) => k !== state.bench).map(([, b]) => b.label);
+  const picks = [['otherBench', others.length ? others.join(', ') : 'other benchmarks'], ['headroom', 'headroom'],
                  ['ceil', 'the four ceilings'], ['bstar', 'B*'], ['eur', '€/mo']];
   const picker = `<div class="colpick"><span class="lbl">columns</span>`
     + picks.map(([k, l]) => `<button type="button" data-col="${k}" aria-pressed="${k === 'ceil' ? state.showCeil : OPTIONAL[k]}">${esc(l)}</button>`).join('')
@@ -144,9 +144,9 @@ export function wireFrontierTable(){
    price the same. y =
    the model's Terminal-Bench score on the version state.bench selects
    (research/terminal_bench.md; one value per model, so a model's rows stack
-   on one horizontal line whose spread is the price of the topology choice). The two
+   on one horizontal line whose spread is the price of the topology choice). The
    versions rank the top of this field differently — 2.1 is saturated, 4.0
-   is not — so the toggle is part of the reading, not a preference. The Pareto-efficient set (no other
+   and 4.1 are not — so the toggle is part of the reading, not a preference. The Pareto-efficient set (no other
    row scores >= for <= money) is a staircase: for any capability floor,
    the cheapest seat. Rows that cannot carry the load have no seat price
    and are counted, not drawn. Drawn from EXACTLY the rows the table was
