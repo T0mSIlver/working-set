@@ -70,8 +70,10 @@ layers without the MTP layer or an indexer); a 1M session 11.4 GiB.
 **NVFP4 KV arm (`kv_nvfp4`).** The vLLM recipe serves `--kv-cache-dtype nvfp4`
 with `--attention-config.indexer_kv_dtype fp8`, on H200 as on Blackwell: the
 model is trained for an NVFP4 KV cache ("about 3.6x smaller than BF16 K/V").
-NVFP4 holds 16 values in 8 B plus a 1-B FP8 scale, 0.5625 B a value, and the
-indexer keys stay FP8:
+NVFP4 holds 16 values in 8 B plus a 1-B FP8 scale, 0.5625 B a value: vLLM's
+NVFP4 page packs a head as `head_size/2` data bytes plus `head_size/16` scale
+bytes (`nvfp4_kv_cache_full_dim`, 144 B for a 256-wide head). The indexer
+keys stay FP8:
 
 ```
 kv_nvfp4[0] = 11 x 2 x 256 x 2 x 0.5625 + 363 =      6,699 B/token (1.74x below FP8)
@@ -82,7 +84,8 @@ The ratio to BF16 K/V, 2 / 0.5625 = 3.56, is the recipe's "about 3.6x", so
 the cache rows carry no padding the arithmetic misses. FP8 stays the base
 row; the KV dtype control's NVFP4 arm prices this one (owner decision
 2026-12-04, `nvfp4.md` #3). On one H200 the pool grows from 7.05M to 12.24M
-tokens.
+tokens by this arithmetic; no startup log has measured it, and vLLM's launch
+post states more (§ 6 #1).
 
 ## 3. Decode reads — QSA
 
@@ -171,13 +174,24 @@ image `vllm/vllm-openai:qwen4`. One GPU: H200 or datacenter Blackwell.
 
 ## 6. Open assumptions
 
-1. **NVFP4 KV layout.** The 0.5625 B a value matches the recipe's 3.6x
-   against BF16; vLLM's page layout for Qwen4's NVFP4 cache was not read,
-   and no startup log has measured the pool yet.
+1. **NVFP4 KV layout.** The 0.5625 B a value is vLLM's generic NVFP4
+   packing and the recipe's 3.6x against BF16. Neither vLLM 0.33.0 nor main
+   (82401714, 2026-12-04) has a QSA backend that accepts `nvfp4`, and the
+   `vllm/vllm-openai:qwen4` image's code was not read. vLLM's launch post
+   (`vllm.ai/blog/2026-12-04-qwen4-35b-a3b`) states "8 GiB of NVFP4 cache
+   per 1M-token context"; these rows give 6.5 GiB (6,699 B x 1,048,576). The
+   post's 80 GiB for BF16 K/V on all 40 layers is exact, so its 8 GiB may be
+   a rounded tenth of it, but nothing here reconciles it. At 8 GiB per 1M
+   the H200 pool would be about 10.0M tokens, not 12.24M. The first startup
+   log settles it.
 2. **Acceptance** 0.971 is the 27B's measurement carried over; MTP here was
    "trained with multi-steps" and the recipe drafts 3.
-3. **Indexer entries** carry a 4-B scale (132 B) as on Qwen3.8-Flash-Next;
-   not checked against vLLM's Qwen4 cache spec. 33 B/token at stake.
+3. **Indexer entries** are priced at 132 B (a 4-B scale), as on
+   Qwen3.8-Flash-Next. vLLM's QSA indexer stores them as plain e4m3 without
+   a scale (`qwen4_exp` `indexer_qsa.py`, 0.33.0), 128 B per group of 4, so
+   `kv_bpt` counts 11 B/token too many on both rows (0.1%); WS-53 corrects
+   both models. vLLM also keeps a per-request BF16 ring of 8 raw keys per
+   layer (~25 KB), not priced.
 4. **MTP layer's cache** counted in `kv_bpt`, as Qwen3.8-Flash-Next.
 5. **TP8/TP16 with the FP8 checkpoint:** `moe_intermediate_size` 512 splits
    into 64- and 32-wide shards, below the 128-wide FP8 blocks;

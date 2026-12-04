@@ -303,9 +303,8 @@ class Model:
     # w_route_pertok, w_route_total), or None if no NVFP4 variant exists.
     # Derivations + provenance: research/nvfp4.md. NVFP4 changes WEIGHT bytes
     # only — kv_bpt and the DeltaNet state are untouched. The KV cache stays
-    # FP8/FP16 by OWNER POLICY: vLLM's nvfp4 KV shipped 2026-05 (Blackwell-
-    # datacenter-only, values dequantized to FP8 before attention) but this
-    # study does not model it — see research/nvfp4.md #3.
+    # FP8/FP16 by OWNER POLICY (research/nvfp4.md #3), except on the NVFP4 KV
+    # arm (kv_nvfp4 below) of a model trained for an NVFP4 cache.
     nvfp4_w: tuple | None = None
     # Sparse-attention decode pricing (GLM-5.2 / DSA). By default decode reads
     # the FULL cached context (kv_decode_bpt=None -> kv_bpt). A DSA model
@@ -471,6 +470,8 @@ class Model:
 # The constants themselves live in data/catalog.toml, shared with the
 # explorer (scripts/catalog.py writes interactive/src/catalog.js from it).
 _CATALOG_TUPLES = ("nvfp4_w", "kv_hopper_fp8", "kv_nvfp4", "vllm_tp")
+# cache rows that replace (kv_bpt, kv_decode_const) when their arm is priced
+_CATALOG_KV_PAIRS = ("kv_hopper_fp8", "kv_nvfp4")
 
 
 def _model_from_catalog(key: str, row: dict) -> Model:
@@ -478,6 +479,14 @@ def _model_from_catalog(key: str, row: dict) -> Model:
     unknown = set(row) - known - CATALOG_EXTRA_KEYS
     if unknown:
         raise ValueError(f"catalog model {key!r}: unknown fields {sorted(unknown)}")
+    for k in _CATALOG_KV_PAIRS:
+        v = row.get(k)
+        if v is not None and not (
+                isinstance(v, (list, tuple)) and len(v) == 2
+                and all(isinstance(x, (int, float)) and not isinstance(x, bool)
+                        and math.isfinite(x) and x > 0 for x in v)):
+            raise ValueError(f"catalog model {key!r}: {k} must be [kv_bpt, kv_decode_const], "
+                             f"two positive byte counts; got {v!r}")
     return Model(**{k: (tuple(v) if k in _CATALOG_TUPLES else v)
                     for k, v in row.items() if k in known})
 

@@ -22,3 +22,12 @@ def test_a_misspelt_field_is_refused():
     row = dict(M.load_catalog()["models"]["27B"], kv_bpt_typo=1)
     with pytest.raises(ValueError, match="kv_bpt_typo"):
         M._model_from_catalog("27B", row)
+
+
+@pytest.mark.parametrize("bad", [[], [6_699], [6_699, 0], [6_699, None], [6_699, 11_796_480, 1]])
+def test_a_cache_arm_row_needs_both_byte_counts(bad):
+    # a short or empty kv_nvfp4 would otherwise reach the explorer, whose
+    # gates read any array as "this model has the arm" and price NaN
+    row = dict(M.load_catalog()["models"]["Q4A3B"], kv_nvfp4=bad)
+    with pytest.raises(ValueError, match="kv_nvfp4 must be"):
+        M._model_from_catalog("Q4A3B", row)

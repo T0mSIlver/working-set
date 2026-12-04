@@ -1483,12 +1483,14 @@ explorer; the hand-written tables below predate them.
    H-generation NVFP4 is not modelled at all (`check_dtype_supported`
    raises). Both Qwen models, Mistral-Medium-3.5 and GLM-5.2 all have real
    NVFP4 checkpoints and are selectable.
-2. **No 4-bit KV cache — an owner policy.** vLLM's `--kv-cache-dtype nvfp4`
-   shipped 2026-05 (Blackwell-datacenter-only; values dequantize to FP8
-   before attention) and its early crash bug is fixed, so this is no longer
-   a stability constraint — the study still keeps the KV axis at FP8
-   (default) / FP16 as a conservatism choice on a young path. Even NVIDIA's
-   own NVFP4 weight checkpoints declare FP8 KV.
+2. **4-bit KV only for a model trained for it — an owner policy.** vLLM's
+   `--kv-cache-dtype nvfp4` shipped 2026-05 and its early crash bug is
+   fixed, so this is no longer a stability constraint. The study still keeps
+   the KV axis at FP8 (default) / FP16 as a conservatism choice on a young
+   path, except for Qwen4-35B-A3B: it is trained for an NVFP4 cache, its
+   recipe serves one, and it has an NVFP4 KV arm (owner decision
+   2026-12-04, `research/nvfp4.md` #3). Even NVIDIA's own NVFP4 weight
+   checkpoints declare FP8 KV.
 3. **GLM-5.2 refuses FP16 KV** (`kv_fp16_ok=False`): vLLM's sparse-MLA path
    asserts a quantized cache, so an FP16-KV GLM run is not a servable config.
 4. **Per-model `max_seq_len` ranges.** The allowed workload cap now extends to
