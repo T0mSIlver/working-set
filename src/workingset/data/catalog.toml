@@ -1143,7 +1143,7 @@ quality = { kind = "measured", note = "Artificial Analysis ran Terminal-Bench 4.
 
 [models.Q4A3B.explorer]
 short = "Q4-35B-A3B"
-tip = "Qwen4-35B-A3B — MoE, ~3B active (+20.5 GB FP8 n-gram table in host memory): 40 layers (30 DeltaNet + 10 QSA sparse attention) → 11.4 KiB/token stored with the MTP layer, decode reads the top 2,048 tokens + an indexer scan; 256 experts / 8 routed (kink at n = 32) and a 31.9 MiB bf16 state per session. 39.7 GB on the GPUs: fits one H200, the vLLM recipe's TP1. Everything but the experts stays BF16, so each step reads 4.63 GB before any expert. vLLM's recipe runs an NVFP4 KV cache (trained for it, ~1.7x smaller than FP8); the page prices FP8. NVFP4 weights: RadixArk's ModelOpt checkpoint, routed experts only. No Terminal-Bench 2.1 or 4.0 run at AA (4.1: 21.2%). 1M native context."
+tip = "Qwen4-35B-A3B — MoE, ~3B active (+20.5 GB FP8 n-gram table in host memory): 40 layers (30 DeltaNet + 10 QSA sparse attention) → 11.4 KiB/token stored with the MTP layer, decode reads the top 2,048 tokens + an indexer scan; 256 experts / 8 routed (kink at n = 32) and a 31.9 MiB bf16 state per session. 39.7 GB on the GPUs: fits one H200, the vLLM recipe's TP1. Everything but the experts stays BF16, so each step reads 4.63 GB before any expert. vLLM's recipe runs an NVFP4 KV cache (trained for it, ~1.7x smaller than FP8); the page prices FP8. NVFP4 weights: RadixArk's ModelOpt checkpoint, routed experts only. No Terminal-Bench 2.1 or 4.0 run at AA (4.1: 21.2%). Multimodal: the 0.89 GB vision tower stays resident; priced on text only. 1M native context."
 speculative_config = '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}'
 
 [[models.Q4A3B.explorer.recipe]]

@@ -31,6 +31,7 @@ already in the study; only the constants are new.
 | MTP | 1 hybrid full-attention layer with its own 256-expert MoE |
 | `max_position_embeddings` | **1,048,576** native (the card: "1,048,576 natively") |
 | Total / active | card: **"35B with 3B activated, plus 20B n-gram embedding and 2B MTP"** |
+| Vision tower | 27-block ViT, 0.45e9 params (0.89 GB BF16): resident on the GPUs, never run on the text workload the study prices |
 | FP8 checkpoint dtypes | routed experts + n-gram table **FP8** (block 128, f32 scales); everything else **BF16** |
 
 Against Qwen3.6-35B-A3B: same layer counts, head shapes, DeltaNet widths and
@@ -83,7 +84,8 @@ kv_decode_topk  = 2,048
 ```
 
 At the 31k-token median a sequence reads ~10 MB of indexer keys and 21 MB
-of selected K/V per step, against ~317 MB if it streamed the full cache.
+of selected K/V per step, against ~360 MB if it streamed the full cache at
+`kv_bpt`.
 The recipe's `index_share_for_mtp_iteration` lets the MTP passes reuse the
 main model's selection; the draft pass prices no KV read either way.
 
@@ -171,7 +173,11 @@ image `vllm/vllm-openai:qwen4`. One GPU: H200 or datacenter Blackwell.
    into 64- and 32-wide shards, below the 128-wide FP8 blocks;
    `kv_tp_sharding.md` #6 does not check block alignment. The recipe only
    runs TP1.
-6. **Quality.** Artificial Analysis ran Terminal-Bench **4.1** only (42/198
+6. **Multimodal, priced as text.** The checkpoint carries a 0.89 GB vision
+   tower, counted in `w_resident` and left out of decode and prefill, as on
+   DeepSeek-V4-Flash-Vision-Exp. Image encoding and image tokens are not
+   priced.
+7. **Quality.** Artificial Analysis ran Terminal-Bench **4.1** only (42/198
    = 21.2%, xhigh, read 2026-12-04; the card cites the same figure). The
    study carries 2.1 and 4.0, so the model has no point on chart H.
 
