@@ -338,8 +338,9 @@ def main():
 
     print("\n== NVFP4 decode effect on MoE (Qwen4-35B-A3B, 1xB300, per-user p50 tok/s) ==")
     print("  RadixArk's checkpoint quantizes only the routed experts: expert reads")
-    print("  shrink 1.78x and the fixed per-step read is unchanged (4.63 GB), so the")
-    print("  gain grows with concurrency (research/model_qwen4_35ba3b.md)")
+    print("  shrink 1.78x and the fixed per-step read is unchanged (4.63 GB), so NVFP4")
+    print("  is faster at every batch: the gain rises while expert reads dominate the")
+    print("  step, then falls as per-sequence reads grow (research/model_qwen4_35ba3b.md)")
     t_b1 = M.topology("tp", 1, "B300")
     for n in (1, 4, 16, 64):
         _, a, _, _ = M.decode_curves(MODELS["Q4A3B"], t_b1, w0, [n], n_iter=2000)
