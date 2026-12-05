@@ -66,7 +66,7 @@ def test_labels():
     assert lab["H200"]["gpu"]["reserve"] == "derived from a measurement on this GPU"
     assert lab["H200"]["gpu"]["decode"] == "measured on this GPU"
     assert lab["B300"]["gpu"]["reserve"] == "fitted on H200 and transferred"
-    assert lab["H200"]["models"]["35BA3B"]["acceptance"] == "fitted on Qwen3.8-27B and transferred"
+    assert lab["H200"]["models"]["Q4A3B"]["acceptance"] == "fitted on Qwen3.8-27B and transferred"
     assert lab["B300"]["models"]["27B"]["kv"] == "derived from the config"
     assert lab["B300"]["gpu"]["prefill"] == "guess"
     assert "weights_nvfp4" not in lab["H200"]["models"]["K31P"]

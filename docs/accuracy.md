@@ -12,7 +12,6 @@ Independent measurements only: none of these set a constant.
 | quantity | n | mean error | mean absolute error | largest error |
 |---|---|---|---|---|
 | KV pool | 1 | +0.26% | 0.26% | +0.26% |
-| Weight bytes | 3 | +0.01% | 0.02% | +0.05% |
 | Decode speed per user | 3 | +10.5% | 10.5% | +23.4% |
 | Prefill, idle cold TTFT | 1 | -14.4% | 14.4% | -14.4% |
 
@@ -33,16 +32,6 @@ n = 1.
 | conditions | measured | predicted | error | source | date |
 |---|---|---|---|---|---|
 | Qwen3.6-27B, 2×H200 TP2, FP8 weights, FP16 KV | 3.234M | 3.242M | +0.26% | vLLM startup log, `GPU KV cache size` (docs/scenarios.md, Measured cross-check) | 2026-07-22 |
-
-## Weight bytes
-
-n = 3.
-
-| conditions | measured | predicted | error | source | date |
-|---|---|---|---|---|---|
-| Qwen3.6-35B-A3B NVFP4, always-read bytes per decode step | 3.3065 GB | 3.3080 GB | +0.05% | RedHatAI/Qwen3.6-35B-A3B-NVFP4 shard headers (research/nvfp4.md § 6.1) | 2026-07-27 |
-| Qwen3.6-35B-A3B NVFP4, one token's routed experts | 0.5662 GB | 0.5662 GB | -0.00% | RedHatAI/Qwen3.6-35B-A3B-NVFP4 shard headers (research/nvfp4.md § 6.1) | 2026-07-27 |
-| Qwen3.6-35B-A3B NVFP4, all routed experts | 18.120 GB | 18.119 GB | -0.00% | RedHatAI/Qwen3.6-35B-A3B-NVFP4 shard headers (research/nvfp4.md § 6.1) | 2026-07-27 |
 
 ## Decode speed per user
 
@@ -167,6 +156,6 @@ The 27B TP2 FP16 log reports 2 × 110.59 GiB of KV memory; its 3,233,564 tokens 
 
 ## Pinned to
 
-- workingset 0.4.4, catalogue `catalog.toml` sha256 `46bc7cf981fd`.
+- workingset 0.4.4, catalogue `catalog.toml` sha256 `2ae7b78bb372`.
 - The model takes no engine version. Measured rows name their engine: the 27B rows ran vLLM on H200; the recipe rows are vLLM recipes dated as shown; InferenceX rows carry their image tag in `data/external/inferencex.json`.
 - Outside records: calculators 6, deployments 13, inferencex 278, mlperf-inference-v6.0 75, read 2026-11-04.

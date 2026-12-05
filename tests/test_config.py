@@ -155,7 +155,7 @@ def test_explorer_toml_round_trips():
     cfg = load_config(p)
     d, w, slo, ep, cal = (cfg.deployment, cfg.workload, cfg.slo,
                           cfg.endpoint, cfg.calibration)
-    assert (d.model, d.gpu) == ("35BA3B", "H200")
+    assert (d.model, d.gpu) == ("Q4A3B", "H200")
     assert (d.tensor_parallel, d.replicas) == (1, 2)
     assert (d.weight_dtype, d.kv_dtype) == ("fp8", "fp8")
     assert d.max_num_batched_tokens == 32_768 and d.max_model_len == 180_000
@@ -174,8 +174,8 @@ def test_explorer_toml_round_trips():
     # knobs written even at their defaults; acceptance and draft depth as the
     # numbers on screen rather than left implicit
     assert (d.recurrent_state_dtype, d.weight_overhead) == ("bf16", 0)
-    assert cal.acceptance == M.MODELS["35BA3B"].acceptance
-    assert cal.spec_tokens == M.MODELS["35BA3B"].spec_tokens
+    assert cal.acceptance == M.MODELS["Q4A3B"].acceptance
+    assert cal.spec_tokens == M.MODELS["Q4A3B"].spec_tokens
     cfg.validate()
     # no predictions travel in the file, and re-dumping it changes nothing
     assert load_config(p) == RunConfig.from_dict(tomllib.loads(cfg.dumps("toml")))
@@ -211,7 +211,7 @@ def test_explorer_toml_names_every_field():
 
 def test_explorer_decode_toml_reaches_the_model():
     """The explorer's max_num_seqs and a calibrated launch cost, downloaded:
-    35B-A3B on TP2, tau_0 4 us, cap 48."""
+    Qwen4-35B-A3B on TP2, tau_0 4 us, cap 48."""
     p = Path(__file__).resolve().parent / "fixtures" / "explorer_decode_mns.toml"
     cfg = load_config(p)
     assert cfg.deployment.max_num_seqs == 48
@@ -250,10 +250,10 @@ def _knob(name: str):
 
 
 def test_explorer_knobs_reach_the_model():
-    """35B-A3B on 1xH200, one knob at a time, against what the page reports."""
+    """Qwen4-35B-A3B on 1xH200, one knob at a time, against what the page reports."""
     base, fp32 = _knob("base").to_model(), _knob("fp32").to_model()
     p15, off = _knob("p15").to_model(), _knob("spec_off").to_model()
-    ref = M.MODELS["35BA3B"]
+    ref = M.MODELS["Q4A3B"]
     # fp32 doubles the per-session recurrent state (render.js modelFor)
     assert base.deltanet_state == ref.deltanet_state
     assert fp32.deltanet_state == 2 * ref.deltanet_state
@@ -268,8 +268,8 @@ def test_explorer_knobs_reach_the_model():
 
 
 def test_fp32_state_costs_warm_capacity_as_the_page_reports():
-    """The page's warm p50 for these two states is 281 -> 252 sessions
-    (35B-A3B, 1xH200, defaults). The per-session charge is the doubled
+    """The page's warm p50 for these two states is 238 -> 215 sessions
+    (Qwen4-35B-A3B, 1xH200, defaults). The per-session charge is the doubled
     recurrent state, so the whole effect is that one field."""
     out = {}
     for name in ("base", "fp32"):
@@ -278,23 +278,23 @@ def test_fp32_state_costs_warm_capacity_as_the_page_reports():
                                     cfg.to_workload(), n_iter=400, seed=0,
                                     which="all")
         out[name] = p50
-    assert 276 <= out["base"] <= 286        # page 281
-    assert 248 <= out["fp32"] <= 258        # page 252
+    assert 233 <= out["base"] <= 243        # page 238
+    assert 210 <= out["fp32"] <= 220        # page 215
     assert out["fp32"] < out["base"]
 
 
 def test_weight_overhead_shrinks_the_kv_pool_as_the_page_reports():
-    """The page's KV pool for these two states is 8,417,102 -> 7,897,082
+    """The page's KV pool for these two states is 7,053,842 -> 6,541,980
     tokens. Closed form on both sides, so this is exact, not a band."""
     pool = {n: M.kv_pool_tokens(_knob(n).to_model(), _knob(n).to_topology())
             for n in ("base", "p15")}
-    assert pool["base"] == pytest.approx(8_417_102.005, abs=0.01)
-    assert pool["p15"] == pytest.approx(7_897_082.474, abs=0.01)
+    assert pool["base"] == pytest.approx(7_053_841.773, abs=0.01)
+    assert pool["p15"] == pytest.approx(6_541_980.078, abs=0.01)
 
 
 def test_speculation_off_moves_the_decode_ceiling():
     """Per-user decode is tokens per step over the step time. Speculation off
-    loses 1.94 of 2.94 tokens per step but also the verify positions, the
+    loses 2.83 of 3.83 tokens per step but also the verify positions, the
     draft passes and the expert union over them, so the ceiling falls by
     less than the token count alone says."""
     base = predict(_knob("base"), n_iter=400)
@@ -313,7 +313,7 @@ def test_speculation_off_moves_the_decode_ceiling():
 
 def test_knob_round_trip_with_non_default_values():
     cfg = RunConfig.from_dict({
-        "deployment": {"model": "35BA3B", "gpu": "H200",
+        "deployment": {"model": "Q4A3B", "gpu": "H200",
                        "recurrent_state_dtype": "fp32", "weight_overhead": 0.15},
         "calibration": {"spec_tokens": 0, "acceptance": 0.8}})
     cfg.validate()
@@ -324,10 +324,10 @@ def test_knob_round_trip_with_non_default_values():
     assert (back.calibration.spec_tokens, back.calibration.acceptance) == (0, 0.8)
     # a config that does not name them gets the model's own values, and says
     # so by omitting the keys rather than by writing a wrong number
-    plain = RunConfig.from_dict({"deployment": {"model": "35BA3B"}})
+    plain = RunConfig.from_dict({"deployment": {"model": "Q4A3B"}})
     assert plain.calibration.acceptance is None and plain.calibration.spec_tokens is None
     assert "acceptance" not in plain.dumps("toml")
-    assert plain.to_model().spec_tokens == M.MODELS["35BA3B"].spec_tokens
+    assert plain.to_model().spec_tokens == M.MODELS["Q4A3B"].spec_tokens
 
 
 def test_knob_gates_are_refusals_not_no_ops():
@@ -345,7 +345,7 @@ def test_knob_gates_are_refusals_not_no_ops():
         RunConfig.from_dict({"deployment": {"model": "27B",
                                             "recurrent_state_dtype": "bf32"}}).validate()
     with pytest.raises(ValueError, match="weight_overhead must be >= 0"):
-        RunConfig.from_dict({"deployment": {"model": "35BA3B",
+        RunConfig.from_dict({"deployment": {"model": "Q4A3B",
                                             "weight_overhead": -0.1}}).validate()
     with pytest.raises(ValueError, match="calibration.acceptance must be"):
         RunConfig.from_dict({"deployment": {"model": "27B"},
@@ -365,7 +365,7 @@ def test_knob_gates_are_refusals_not_no_ops():
 
 
 def test_explorer_emits_the_fractional_per_group_load():
-    """A real download at 35B-A3B / 8xH200 / DP8 / 4 users — the page prices
+    """A real download at Qwen4-35B-A3B / 8xH200 / DP8 / 4 users — the page prices
     0.5 users per group and the file has to say 0.5, not 1."""
     p = Path(__file__).resolve().parent / "fixtures" / "explorer_dp8_fractional.toml"
     cfg = load_config(p)
@@ -379,7 +379,7 @@ def test_fractional_per_group_load_is_preserved():
     """A DP8 deployment carrying 4 users runs half a user per group. That
     fraction IS the arrival rate, so rounding it to 1 doubles req/s and moves
     every queue figure with it."""
-    dep = {"model": "35BA3B", "gpu": "H200", "tensor_parallel": 1, "replicas": 8}
+    dep = {"model": "Q4A3B", "gpu": "H200", "tensor_parallel": 1, "replicas": 8}
 
     def at(u):
         return predict(RunConfig.from_dict({"deployment": dep,
@@ -650,7 +650,7 @@ def test_decode_step_reproduces_the_measured_sweep():
 
 
 def test_predict_dp_system_multiplies():
-    cfg = RunConfig.from_dict({"deployment": {"model": "35BA3B", "gpu": "H200",
+    cfg = RunConfig.from_dict({"deployment": {"model": "Q4A3B", "gpu": "H200",
                                               "tensor_parallel": 1, "replicas": 2}})
     p = predict(cfg, n_iter=200)
     assert p.replicas == 2
@@ -659,7 +659,7 @@ def test_predict_dp_system_multiplies():
 
 def test_predict_derives_headcount_load_per_dp_group():
     cfg = RunConfig.from_dict({
-        "deployment": {"model": "35BA3B", "gpu": "H200", "replicas": 8},
+        "deployment": {"model": "Q4A3B", "gpu": "H200", "replicas": 8},
         "workload": {"headcount": 40, "peak_active_share": 0.5,
                      "sessions_per_active_user": 2},
     })
@@ -668,7 +668,7 @@ def test_predict_derives_headcount_load_per_dp_group():
 
 def test_predict_prints_headcount_conversion_and_people_ceilings(tmp_path, capsys):
     cfg = RunConfig.from_dict({
-        "deployment": {"model": "35BA3B", "gpu": "H200", "replicas": 8},
+        "deployment": {"model": "Q4A3B", "gpu": "H200", "replicas": 8},
         "workload": {"headcount": 2000, "peak_active_share": 0.35,
                      "sessions_per_active_user": 2.0},
     })

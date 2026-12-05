@@ -1,3 +1,5 @@
+Qwen3.6-35B-A3B left the tool on 2026-12-05 (Qwen4-35B-A3B replaces it); this write-up and its figures are as of the study, made by scripts/scenarios.py at commit e8ba0be.
+
 # Extended scenarios: 2×H200, Qwen3.6-35B-A3B, subagents, prompt size, cache invalidation
 
 **Decision question.** How many agentic-coding users can we serve *comfortably* per

@@ -1,3 +1,5 @@
+Retired from the catalogue 2026-12-05; Qwen4-35B-A3B replaces it.
+
 # Qwen3.6-35B-A3B — architecture parameterization note
 
 **Purpose:** defensible GPU KV-cache / decode-bandwidth constants for
