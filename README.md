@@ -7,7 +7,7 @@ knob (topology, dtypes, `max_num_seqs`, prompt caching) buys the most headroom
 for agentic coding workloads.
 
 **Start with the [interactive explorer](https://workingset.tomvaucourt.com/)** —
-live sliders for the workload, model (Qwen3.8-27B / 35B-A3B /
+live sliders for the workload, model (Qwen3.8-27B /
 Mistral-Medium-3.5 / GLM-5.3 / DeepSeek-V4-Flash /
 DeepSeek-V4-Flash-Vision-Exp / DeepSeek-V4.1-Flash / Qwen3.8-Flash-Next /
 GLM-5.3-Flash / Mistral-Large-4 / Kimi-K3.1-Pro / Qwen4-35B-A3B), GPU (H200 / B300), weight & KV dtypes, and DP × TP
@@ -323,8 +323,7 @@ bytes, priced from one vLLM anchor, give 24M. Method, sources and the misses:
 
   ```bash
   uv run ws selfcheck                # the shared model's self-checks (src/workingset/model.py)
-  uv run scripts/scenarios.py        # renders the scenario figures
-  uv run scripts/tables.py           # regenerates every number in docs/scenarios.md
+  uv run scripts/tables.py           # capacity tables on the current models (docs/scenarios.md keeps the study's)
   ```
 
 - [research/](research/) — sourced constants for each model and GPU;

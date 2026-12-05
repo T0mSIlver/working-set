@@ -115,17 +115,6 @@ def check_rows() -> list[Row]:
         "vLLM startup log, `GPU KV cache size` (docs/scenarios.md, Measured cross-check)",
         "2026-07-22"))
 
-    # Weight bytes: the catalogue's config-derived NVFP4 ledger for the
-    # 35B-A3B against the per-shard safetensors bytes (research/nvfp4.md 6.1)
-    m35 = M.with_weight_dtype(M.MODELS["35BA3B"], "nvfp4")
-    src = "RedHatAI/Qwen3.6-35B-A3B-NVFP4 shard headers (research/nvfp4.md § 6.1)"
-    for what, measured, predicted in (
-            ("always-read bytes per decode step", 3.3065e9, m35.w_decode_shared),
-            ("one token's routed experts", 566_238_720, m35.w_route_pertok),
-            ("all routed experts", 18_119_639_040, m35.w_route_total)):
-        rows.append(Row("Weight bytes", f"Qwen3.6-35B-A3B NVFP4, {what}",
-                        measured, predicted, "bytes", src, "2026-07-27"))
-
     # Decode on Blackwell Ultra: the Mistral-Large-4 vLLM recipe on 8×GB300
     # (same HBM size and bandwidth as B300), DSpark on, 8k input
     # (research/model_mistral_large4.md § 8)
@@ -341,7 +330,7 @@ def render() -> str:
     ix_check = [r for r in recs if r.source.id == "inferencex"
                 and any(r.use_of(m) == "check" for m in r.metrics)]
     n_src = Counter(r.source.id for r in recs)
-    covered = {"27B", "35BA3B", "ML4", "K31P"}
+    covered = {"27B", "ML4", "K31P"}
     unchecked = [M.MODELS[k].name for k in M.MODELS if k not in covered]
 
     sha = hashlib.sha256(CATALOG.read_bytes()).hexdigest()[:12]

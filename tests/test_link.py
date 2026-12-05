@@ -110,7 +110,7 @@ def test_unmapped_fields_warn():
 def test_clamped_values_warn_with_what_the_page_shows():
     c = RunConfig()
     c = replace(c, workload=replace(c.workload, think_time_s=7.5, users=2000.0),
-                deployment=replace(c.deployment, model="35BA3B", weight_overhead=0.1))
+                deployment=replace(c.deployment, model="Q4A3B", weight_overhead=0.1))
     url, warnings = explorer_link(c)
     w = "\n".join(warnings)
     assert "workload.think_time_s" in w and "will show 7 s" in w

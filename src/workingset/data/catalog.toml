@@ -157,8 +157,8 @@ nvfp4_w = [
 ]
 max_ctx = 1_048_576              # 262,144 native; 1M via YaRN (owner decision)
 # prefill (research/prefill.md #2): 27B dense, less ~2.5e9 of
-# embed + untied lm_head (vocab 248,320 — the family figure the
-# 35B-A3B ledger reads from config.json — x hidden 5,120, x2).
+# embed + untied lm_head (vocab 248,320 — the
+# Qwen3.x family figure, read from config.json — x hidden 5,120, x2).
 # 64 layers, interval 4 -> 16 full-attention; 24 Q heads x 256.
 params_prefill = 24.5e9
 attn_layers = 16
@@ -185,72 +185,6 @@ quality = { kind = "measured", note = "Artificial Analysis's Terminal-Bench runs
 [models.27B.explorer]
 short = "Qwen3.8-27B"
 tip = "Qwen3.8-27B — dense hybrid, the calibrated baseline (measured on Qwen3.6-27B, whose checkpoint is tensor-for-tensor the same shape): 64 layers (48 DeltaNet + 16 full-attn) → 32 KiB/token FP8 KV plus a 75 MiB recurrent state per session. 262k native context, 1M via YaRN."
-
-# MoE model — published Qwen3.6-35B-A3B config (see research/model_35ba3b.md).
-[models.35BA3B]
-name = "Qwen3.6-35B-A3B (MoE, ~3B active)"
-kv_bpt = 10_240                  # 10 full-attn layers x 2 KV heads x 256 x 2(K,V) x 1B
-deltanet_state = 33_423_360      # 30 DN layers x 32 vheads x 128x128 bf16 (+conv) = 31.9 MiB
-w_resident = 35_500_000_000      # ~35.5B params x 1B FP8: full model (embeddings,
-                                 # lm_head, attn/DN, all experts, MTP module)
-w_decode_shared = 1_940_000_000  # attn + deltanet + shared expert + router + lm_head / step
-w_route_pertok = 1_006_632_960   # 8 routed experts x 3.146M x 40 layers, FP8
-w_route_total = 32_212_254_720   # 256 routed experts (saturates at exactly n=32 linear)
-layers = 40
-rec_layers = 30
-draft_layers = 1
-# draft pass: MTP layer always-active ~3.5e7 (0.84e9 module less 256
-# experts x 3.146e6) + lm_head 0.509e9 FP8; 8 routed experts x 3.146e6
-# per position (research/model_35ba3b.md:108,122)
-w_draft = 5.44e8
-w_draft_route_pertok = 25_165_824
-# acceptance: the 27B's measured 0.971, carried to its Qwen MTP-head sibling; unmeasured
-acceptance = 0.971
-spec_tokens = 2                  # num_speculative_tokens: MTP module
-# RedHatAI/Qwen3.6-35B-A3B-NVFP4 recipe: experts + full-attn NVFP4
-# (0.5625 B/param), but embed/lm_head/DeltaNet/router — AND the MTP
-# module (`re:^mtp.*` is in the measured ignore list) — stay BF16,
-# so the SHARED per-step read is 1.7x HEAVIER than FP8 while the
-# routed-expert read is 1.78x lighter. research/nvfp4.md 6.1.
-nvfp4_w = [
-    24.13e9,  # MEASURED LM bytes (2.94x vs BF16 base)
-    3.308e9,  # measured 3.3065e9: attn+shared NVFP4; DN+lm_head BF16
-    566_231_040,  # measured 566,238,720 (+1.4e-5)
-    18_119_393_280,  # measured 18,119,639,040 (kink stays n=32)
-]
-max_ctx = 1_048_576              # 262,144 native; 1M via YaRN (owner decision)
-# prefill: MoE — a token routes to 8 of 256 experts no matter how
-# long the chunk is, so the ACTIVE parameters prefill, not the 35B.
-# From this model's own component ledger (model_35ba3b.md): per-step
-# shared read 1.940e9 MINUS lm_head 0.509e9 (fires once per prefill,
-# not per token) PLUS the 8 routed experts 1.007e9 = 2.44e9. (The
-# published "~3B active" includes embed + lm_head.)
-# 40 layers, 10 full-attention; 16 Q heads x 256.
-params_prefill = 2.44e9
-attn_layers = 10
-attn_d = 4096                    # = 16 * 256
-kv_heads = 2                     # GQA 16/2 on the 10 full-attention layers
-vllm_tp = [1, 2, 4, 8, 16]     # TP sizes vLLM 0.33 accepts (ws catalog; research/kv_tp_sharding.md #6)
-
-[models.35BA3B.quality]  # 0/198 is a MEASURED zero, not a missing run
-tb21 = [120, 267]
-tb40 = [0, 198]
-tb41 = [0, 198]
-aa = "qwen3-6-35b-a3b"
-
-[models.35BA3B.provenance]
-weights = { kind = "derived", basis = "config", note = "~35.5e9 parameters × 1 B FP8, from the published config", ref = "research/model_35ba3b.md" }
-weights_nvfp4 = { kind = "measured", note = "RedHatAI/Qwen3.6-35B-A3B-NVFP4, every shard header", ref = "research/nvfp4.md" }
-kv = { kind = "derived", basis = "config", note = "10 full-attention layers × 2 KV heads × 256, FP8; the DeltaNet state from 30 layers", ref = "research/model_35ba3b.md" }
-decode = { kind = "derived", basis = "config", note = "component ledger from the published config", ref = "research/model_35ba3b.md" }
-draft = { kind = "derived", basis = "config", note = "MTP layer and lm_head from the component ledger", ref = "research/model_35ba3b.md" }
-acceptance = { kind = "measured", model = "27B", note = "Qwen3.8-27B's 0.971, carried to its Qwen MTP-head sibling; unmeasured on this model" }
-prefill = { kind = "derived", basis = "config", note = "active parameters from the component ledger", ref = "research/model_35ba3b.md" }
-quality = { kind = "measured", note = "Artificial Analysis's Terminal-Bench runs" }
-
-[models.35BA3B.explorer]
-short = "35B-A3B"
-tip = "Qwen3.6-35B-A3B — MoE, ~3B active: 40 layers (30 DeltaNet + 10 full-attn) → 10 KiB/token KV; 256 experts / 8 routed (expert-union kink at n = 32). 262k native context, 1M via YaRN."
 
 # Dense 128B, open weights (2026-04), 88 uniform full-attention GQA layers
 # (8 KV heads x 128) — the study's KV-hungriest model: 176 KiB/token FP8,
@@ -316,7 +250,7 @@ quality = { kind = "measured", note = "Artificial Analysis's Terminal-Bench runs
 
 [models.MM35.explorer]
 short = "Mistral-Med-3.5"
-tip = "Mistral-Medium-3.5-128B — dense, 88 uniform full-attention layers → 176 KiB/token KV (17.6× the 35B-A3B), the study's KV-hungriest model. No MTP module: speculative default 1.0× (external EAGLE draft unmeasured). Hard 262k context max."
+tip = "Mistral-Medium-3.5-128B — dense, 88 uniform full-attention layers → 176 KiB/token KV (15.5× Qwen4-35B-A3B's FP8 row), the study's KV-hungriest model. No MTP module: speculative default 1.0× (external EAGLE draft unmeasured). Hard 262k context max."
 
 # MoE 744B-A40B (753B incl. MTP), MLA + DeepSeek Sparse Attention, open
 # weights (2026-06). Cached: 576-B MLA latent/layer + 132-B indexer keys
@@ -333,7 +267,7 @@ deltanet_state = 0.0             # MLA is cached attention, no recurrent state
 w_resident = 755.5e9             # official FP8 ckpt: 753.3e9 params + BF16 excess
 w_decode_shared = 18.92e9        # MLA + indexers + dense MLP + shared exp + lm_head
 w_route_pertok = 22_649_241_600  # 8 experts x (3x6144x2048) x 75 MoE layers, FP8
-w_route_total = 724_775_731_200  # 256 experts (saturates at n=32, like 35BA3B)
+w_route_total = 724_775_731_200  # 256 experts (saturates at n=32, like Q4A3B)
 layers = 78
 rec_layers = 0
 draft_layers = 1

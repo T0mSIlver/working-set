@@ -3,7 +3,7 @@
    Two invariants are easy to break by hand-editing CONFIG.QUALITY and
    invisible until someone reads chart H:
 
-   1. A MEASURED zero is a score. Two models score 0/198 on Terminal-Bench
+   1. A MEASURED zero is a score. One model scores 0/198 on Terminal-Bench
       4.0 and 4.1, and every truthiness test on a score (`q ? … : '—'`,
       `if (!q) continue`) silently turns that into "no run" — the dot
       vanishes from the chart and the table prints an em dash. frontierScore
@@ -63,7 +63,6 @@ test('AA scores are exact run counts over their version denominator', () => {
    signal: re-read the note, then update this table. */
 const LEDGER = {
   "27B":    { tb21: 213, tb40:  11, tb41:  11 },
-  "35BA3B": { tb21: 120, tb40:   0, tb41:   0 },
   "MM35":   { tb21: 135, tb40:   0, tb41:   0 },
   "GLM52":  { tb21: 224, tb40:  83, tb41:  81 },
   "DSV4F":  { tb21: 210, tb40:  24, tb41:  24 },
@@ -96,7 +95,7 @@ test('a measured zero is a score, an absent one is not', () => {
   // null would otherwise just shrink the set this test walks
   const zeroes = Object.entries(LEDGER).flatMap(([mk, row]) =>
     BENCH_KEYS.filter(b => !(row.vendor || []).includes(b) && row[b] === 0).map(b => [mk, b]));
-  assert.equal(zeroes.length, 4, 'the ledger pins two measured zeroes on each of 4.0 and 4.1');
+  assert.equal(zeroes.length, 2, 'the ledger pins one measured zero on each of 4.0 and 4.1');
   const was = state.bench;
   try {
     for (const [mk, b] of zeroes){

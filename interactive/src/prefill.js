@@ -430,7 +430,7 @@ export function maxUsersDecode(model, topo, wl, floor, n_iter, hi){
   // relative MC error falls as n grows — spending the same iteration count at
   // n = 4,096 as at n = 8 buys precision nobody reads. Scaling iterations by
   // 128/n makes every probe cost about the same (n_iter x n stays flat) and
-  // keeps the wide end of the search from dominating: the 35B-A3B on 8xH200,
+  // keeps the wide end of the search from dominating: the (since retired) Qwen3.6-35B-A3B on 8xH200,
   // whose crossing sits near 2,400 concurrent decoders, went from ~2.9 s to
   // ~0.2 s with no visible change to the answer.
   const base = n_iter || 220;

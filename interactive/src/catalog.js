@@ -208,105 +208,6 @@ export const CATALOG = {
     "tip": "Qwen3.8-27B — dense hybrid, the calibrated baseline (measured on Qwen3.6-27B, whose checkpoint is tensor-for-tensor the same shape): 64 layers (48 DeltaNet + 16 full-attn) → 32 KiB/token FP8 KV plus a 75 MiB recurrent state per session. 262k native context, 1M via YaRN."
    }
   },
-  "35BA3B": {
-   "name": "Qwen3.6-35B-A3B (MoE, ~3B active)",
-   "kv_bpt": 10240,
-   "deltanet_state": 33423360,
-   "w_resident": 35500000000,
-   "w_decode_shared": 1940000000,
-   "w_route_pertok": 1006632960,
-   "w_route_total": 32212254720,
-   "layers": 40,
-   "rec_layers": 30,
-   "draft_layers": 1,
-   "w_draft": 544000000.0,
-   "w_draft_route_pertok": 25165824,
-   "acceptance": 0.971,
-   "spec_tokens": 2,
-   "nvfp4_w": [
-    24130000000.0,
-    3308000000.0,
-    566231040,
-    18119393280
-   ],
-   "max_ctx": 1048576,
-   "params_prefill": 2440000000.0,
-   "attn_layers": 10,
-   "attn_d": 4096,
-   "kv_heads": 2,
-   "vllm_tp": [
-    1,
-    2,
-    4,
-    8,
-    16
-   ],
-   "quality": {
-    "tb21": [
-     120,
-     267
-    ],
-    "tb40": [
-     0,
-     198
-    ],
-    "tb41": [
-     0,
-     198
-    ],
-    "aa": "qwen3-6-35b-a3b"
-   },
-   "provenance": {
-    "weights": {
-     "kind": "derived",
-     "basis": "config",
-     "note": "~35.5e9 parameters × 1 B FP8, from the published config",
-     "ref": "research/model_35ba3b.md"
-    },
-    "weights_nvfp4": {
-     "kind": "measured",
-     "note": "RedHatAI/Qwen3.6-35B-A3B-NVFP4, every shard header",
-     "ref": "research/nvfp4.md"
-    },
-    "kv": {
-     "kind": "derived",
-     "basis": "config",
-     "note": "10 full-attention layers × 2 KV heads × 256, FP8; the DeltaNet state from 30 layers",
-     "ref": "research/model_35ba3b.md"
-    },
-    "decode": {
-     "kind": "derived",
-     "basis": "config",
-     "note": "component ledger from the published config",
-     "ref": "research/model_35ba3b.md"
-    },
-    "draft": {
-     "kind": "derived",
-     "basis": "config",
-     "note": "MTP layer and lm_head from the component ledger",
-     "ref": "research/model_35ba3b.md"
-    },
-    "acceptance": {
-     "kind": "measured",
-     "model": "27B",
-     "note": "Qwen3.8-27B's 0.971, carried to its Qwen MTP-head sibling; unmeasured on this model"
-    },
-    "prefill": {
-     "kind": "derived",
-     "basis": "config",
-     "note": "active parameters from the component ledger",
-     "ref": "research/model_35ba3b.md"
-    },
-    "quality": {
-     "kind": "measured",
-     "note": "Artificial Analysis's Terminal-Bench runs"
-    }
-   },
-   "explorer": {
-    "short": "35B-A3B",
-    "tip": "Qwen3.6-35B-A3B — MoE, ~3B active: 40 layers (30 DeltaNet + 10 full-attn) → 10 KiB/token KV; 256 experts / 8 routed (expert-union kink at n = 32). 262k native context, 1M via YaRN."
-   }
-  },
   "MM35": {
    "name": "Mistral-Medium-3.5-128B (dense)",
    "kv_bpt": 180224,
@@ -399,7 +300,7 @@ export const CATALOG = {
    },
    "explorer": {
     "short": "Mistral-Med-3.5",
-    "tip": "Mistral-Medium-3.5-128B — dense, 88 uniform full-attention layers → 176 KiB/token KV (17.6× the 35B-A3B), the study's KV-hungriest model. No MTP module: speculative default 1.0× (external EAGLE draft unmeasured). Hard 262k context max."
+    "tip": "Mistral-Medium-3.5-128B — dense, 88 uniform full-attention layers → 176 KiB/token KV (15.5× Qwen4-35B-A3B's FP8 row), the study's KV-hungriest model. No MTP module: speculative default 1.0× (external EAGLE draft unmeasured). Hard 262k context max."
    }
   },
   "GLM52": {
@@ -1494,16 +1395,6 @@ export const CATALOG = {
      "prefill": "derived from the config",
      "quality": "measured"
     },
-    "35BA3B": {
-     "weights": "derived from the config",
-     "weights_nvfp4": "measured",
-     "kv": "derived from the config",
-     "decode": "derived from the config",
-     "draft": "derived from the config",
-     "acceptance": "fitted on Qwen3.8-27B and transferred",
-     "prefill": "derived from the config",
-     "quality": "measured"
-    },
     "MM35": {
      "weights": "measured",
      "weights_nvfp4": "measured",
@@ -1622,16 +1513,6 @@ export const CATALOG = {
      "decode": "derived from the checkpoint",
      "draft": "guess",
      "acceptance": "fitted on Qwen3.6-27B and transferred",
-     "prefill": "derived from the config",
-     "quality": "measured"
-    },
-    "35BA3B": {
-     "weights": "derived from the config",
-     "weights_nvfp4": "measured",
-     "kv": "derived from the config",
-     "decode": "derived from the config",
-     "draft": "derived from the config",
-     "acceptance": "fitted on Qwen3.8-27B and transferred",
      "prefill": "derived from the config",
      "quality": "measured"
     },

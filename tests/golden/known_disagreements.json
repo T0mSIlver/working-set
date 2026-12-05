@@ -8,7 +8,7 @@
   "max_rel": "the ceiling this entry buys; a known 4% difference must not license a 40% one",
   "hypothesis": "one line on the cause"
  },
- "_measured_at": "2026-09-10, tests/golden/vectors.json schema 1, 814 vectors / 46,398 comparisons (the DSv4.1-Flash swap: 5xH200 / 2xB300 minimum fits, no NVFP4 arm; step 3 of build_states now seeds each deployment's knob draw by its own key, and the spread probe is pinned into the state set), against src/workingset/model.py with steady_decode_point capped at the GPU-resident population on both sides. 176 comparisons are allowlisted; 8 censored explorer warm fills (DSv4.1-Flash at 890 B/token, >60,000 sessions per fill) are compared as lower bounds by the test itself. 2026-09-10 (KV layout): +16 vectors on the kvshard axis (three anchors' sweeps and three replicate+offload combinations); no band or entry moved. 2026-11-02 (issue #117, the cache as a hit rate): 955 vectors / 67,805 comparisons, 298 allowlisted, 84 compared as lower bounds on censored explorer fills. Every at-load figure is priced at the miss share at the state's users and the four latency ceilings are capacity-aware at W, so 23 entries gated on _miss_share_swing (just past the knee) and _warm_p5 (a handful of sessions past it) are new, and five entries that match nothing any more are gone (the ceilings' widened bands and the duty moving with the share cover them). 2026-11-04 (Mistral-Large-4): 979 vectors / 69,509 comparisons; the 28th SPREAD_PROBE entry (ML4 8xB300 TP8 FP8) narrowed the max_users_decode band from 3.5% to 3.4% and ttft_hit_ps's from 3.4% to 3.3%, so the integer-bisection gate widens from a ceiling of 25 to 29 and one past-knee ttft_hit_ps entry is new; no vector of another model moved. 2026-11-04 (issue #122, vLLM's real MLA rows): 1,001 vectors / 71,071 comparisons. GLM-5.3's H200 FP8 vectors (27) and every Mistral-Large-4 vector (16) moved, and GLM-5.3's FP16 arm added 22; no other vector changed. The new FP16 states land in two known regimes at once (past the knee at duty 0.82), in GLM-5.3's dense-priced heavy tail, and at the steady cap's edge: 14 entries are new and one is widened, each gated on its cause. 2026-11-04 (WS-9/WS-10, one decode step equation and tokens per step from acceptance and draft depth): 1,006 vectors; every decode figure moved. The JS mirror agrees on every new quantity (decode_step_n8_ms exact), and eight entries matched nothing any more and are gone: the duty-band ttft_*, spike_tolerance* and burst_drain_seconds_b32 entries, four GLM-5.3 dense-priced-tail entries, and the steady-cap-edge steady_saturated entry. 2026-11-05 (Kimi-K3.1-Pro): 1017 vectors / 73,224 comparisons; the 29th SPREAD_PROBE entry (K31P 8xB300 TP8) narrowed ttft_hit_ps's band from 3.3% to 3.2%, ttft_hit_fcfs's from 6.1% to 5.9% and power_d_d's from 5.1% to 4.6%, so one existing state of each is new here; no vector of another model moved. 2026-11-16 (Engram tables in host memory, DSv4.1-Flash's FP8 cache): 1,027 vectors / 73,944 comparisons. Every DSv4.1-Flash (46) and Qwen3.8-Flash-Next (124) vector moved; 10 DSv4.1-Flash states are new (3xH200 and the NVFP4 TP2 splits now fit); no vector of another model moved. The re-measured bands left 14 entries matching nothing (gone) and put one Qwen power_d_d state just past its band (new). 2026-12-04 (Qwen4-35B-A3B): 841 vectors; the 30th and 31st SPREAD_PROBE entries (Q4A3B 1xH200 TP1 FP8, 2xB300 DP2 NVFP4) moved 28 bands by up to 0.024 (queue_wait_seconds and cold_wait_seconds widened from 8.2% to 8.7%), so the 35B-A3B queue_wait_seconds entry matched nothing and is gone, and one Q4A3B state's moments_miss_sq / queue_wait_seconds pair is new; no vector value of another model moved (their ids renumbered). 2026-12-04 (NVFP4 KV arm, Qwen4-35B-A3B only): 886 vectors; 45 Q4A3B NVFP4-KV states are new, no band and no other vector value moved, and one new state's moments_miss_sq / queue_wait_seconds pair joins the allowlist.",
+ "_measured_at": "2026-09-10, tests/golden/vectors.json schema 1, 814 vectors / 46,398 comparisons (the DSv4.1-Flash swap: 5xH200 / 2xB300 minimum fits, no NVFP4 arm; step 3 of build_states now seeds each deployment's knob draw by its own key, and the spread probe is pinned into the state set), against src/workingset/model.py with steady_decode_point capped at the GPU-resident population on both sides. 176 comparisons are allowlisted; 8 censored explorer warm fills (DSv4.1-Flash at 890 B/token, >60,000 sessions per fill) are compared as lower bounds by the test itself. 2026-09-10 (KV layout): +16 vectors on the kvshard axis (three anchors' sweeps and three replicate+offload combinations); no band or entry moved. 2026-11-02 (issue #117, the cache as a hit rate): 955 vectors / 67,805 comparisons, 298 allowlisted, 84 compared as lower bounds on censored explorer fills. Every at-load figure is priced at the miss share at the state's users and the four latency ceilings are capacity-aware at W, so 23 entries gated on _miss_share_swing (just past the knee) and _warm_p5 (a handful of sessions past it) are new, and five entries that match nothing any more are gone (the ceilings' widened bands and the duty moving with the share cover them). 2026-11-04 (Mistral-Large-4): 979 vectors / 69,509 comparisons; the 28th SPREAD_PROBE entry (ML4 8xB300 TP8 FP8) narrowed the max_users_decode band from 3.5% to 3.4% and ttft_hit_ps's from 3.4% to 3.3%, so the integer-bisection gate widens from a ceiling of 25 to 29 and one past-knee ttft_hit_ps entry is new; no vector of another model moved. 2026-11-04 (issue #122, vLLM's real MLA rows): 1,001 vectors / 71,071 comparisons. GLM-5.3's H200 FP8 vectors (27) and every Mistral-Large-4 vector (16) moved, and GLM-5.3's FP16 arm added 22; no other vector changed. The new FP16 states land in two known regimes at once (past the knee at duty 0.82), in GLM-5.3's dense-priced heavy tail, and at the steady cap's edge: 14 entries are new and one is widened, each gated on its cause. 2026-11-04 (WS-9/WS-10, one decode step equation and tokens per step from acceptance and draft depth): 1,006 vectors; every decode figure moved. The JS mirror agrees on every new quantity (decode_step_n8_ms exact), and eight entries matched nothing any more and are gone: the duty-band ttft_*, spike_tolerance* and burst_drain_seconds_b32 entries, four GLM-5.3 dense-priced-tail entries, and the steady-cap-edge steady_saturated entry. 2026-11-05 (Kimi-K3.1-Pro): 1017 vectors / 73,224 comparisons; the 29th SPREAD_PROBE entry (K31P 8xB300 TP8) narrowed ttft_hit_ps's band from 3.3% to 3.2%, ttft_hit_fcfs's from 6.1% to 5.9% and power_d_d's from 5.1% to 4.6%, so one existing state of each is new here; no vector of another model moved. 2026-11-16 (Engram tables in host memory, DSv4.1-Flash's FP8 cache): 1,027 vectors / 73,944 comparisons. Every DSv4.1-Flash (46) and Qwen3.8-Flash-Next (124) vector moved; 10 DSv4.1-Flash states are new (3xH200 and the NVFP4 TP2 splits now fit); no vector of another model moved. The re-measured bands left 14 entries matching nothing (gone) and put one Qwen power_d_d state just past its band (new). 2026-12-04 (Qwen4-35B-A3B): 841 vectors; the 30th and 31st SPREAD_PROBE entries (Q4A3B 1xH200 TP1 FP8, 2xB300 DP2 NVFP4) moved 28 bands by up to 0.024 (queue_wait_seconds and cold_wait_seconds widened from 8.2% to 8.7%), so the 35B-A3B queue_wait_seconds entry matched nothing and is gone, and one Q4A3B state's moments_miss_sq / queue_wait_seconds pair is new; no vector value of another model moved (their ids renumbered). 2026-12-04 (NVFP4 KV arm, Qwen4-35B-A3B only): 886 vectors; 45 Q4A3B NVFP4-KV states are new, no band and no other vector value moved, and one new state's moments_miss_sq / queue_wait_seconds pair joins the allowlist. 2026-12-05 (Qwen3.6-35B-A3B retired, Qwen4-35B-A3B takes its probe states): 788 vectors; the four 35B-A3B SPREAD_PROBE entries and the two 35B-A3B sweep anchors became Q4A3B ones, no band moved. The 35B-A3B moments_miss_sq entry and the slowed_stretch entry (its two states) matched nothing and are gone; three Q4A3B states read past their bands by sampler noise (the converted 8xB300 DP4xTP2 NVFP4 probe state's moments_miss_sq / queue_wait_seconds pair, and the inval 60 anchor's ttft_hit_fcfs) and are new.",
  "entries": [
   {
    "quantity": "steady_n",
@@ -342,17 +342,6 @@
    "hypothesis": "ILL-CONDITIONED at the zero atom: the p-th wait is (E[W]/rho) ln(rho/(1 - p)), and at rho within 0.01 of 1 - p the log is a difference of two nearly equal numbers, so a 0.5% difference in rho moves the wait by tens of percent, and by 100% where one side lands under 1 - p (wait 0). The waits there are a few milliseconds. 6 states, worst 48%."
   },
   {
-   "quantity": "slowed_stretch",
-   "where": {
-    "_stretch_chunk_edge": {
-     "lt": 0.01
-    }
-   },
-   "observed_rel": 0.208,
-   "max_rel": 0.35,
-   "hypothesis": "ceil(L_p / C) steps by one where the p-th prompt length crosses a chunk boundary; within 1% of one the two samplers' L_p land on opposite sides and the stretch differs by one decode step, which is a fifth of a 0.2 s stretch. 2 states, both 0.24% from the boundary."
-  },
-  {
    "quantity": "prefill_duty",
    "where": {
     "_miss_share_swing": {
@@ -638,27 +627,6 @@
    "hypothesis": "follows moments_miss_sq or the queue's onset on the same state; JS draws reseeded (WS-10)"
   },
   {
-   "quantity": "moments_miss_sq",
-   "where": {
-    "model": "35BA3B",
-    "gpu": "H200",
-    "wdt": "fp8",
-    "kv": "fp8",
-    "ngpu": 2,
-    "tp": 2,
-    "users": 32,
-    "inval": 35.0,
-    "chunk": "65536",
-    "_duty": {
-     "gte": 0.0209,
-     "lt": 0.0222
-    }
-   },
-   "observed_rel": 0.0869,
-   "max_rel": 0.105,
-   "hypothesis": "second moment of the miss service time is tail-dominated; the JS context draw was reseeded when samplingSig took the decode knobs (WS-10) and lands just outside the band"
-  },
-  {
    "quantity": "max_users_cold_wait",
    "where": {
     "model": "MM35",
@@ -773,6 +741,24 @@
     "users": 400,
     "chunk": "65536",
     "user_sigma": 0.81,
+    "acc": 0.971,
+    "dspec": 3,
+    "eta": 0.4,
+    "t0": null,
+    "tar": null,
+    "trec": null,
+    "union": "coverage",
+    "mfu": 0.55,
+    "ram": 0,
+    "cap": 180,
+    "user_median": 12,
+    "sub_median": 8,
+    "sub_sigma": 0.9,
+    "sub_ratio": 0.4,
+    "sub_shares_prefix": false,
+    "sys": 15,
+    "inval": 10.0,
+    "kvshard": "dcp",
     "_ctx_cv2": {
      "gte": 0.56,
      "lt": 0.58
@@ -794,6 +780,24 @@
     "users": 400,
     "chunk": "65536",
     "user_sigma": 0.81,
+    "acc": 0.971,
+    "dspec": 3,
+    "eta": 0.4,
+    "t0": null,
+    "tar": null,
+    "trec": null,
+    "union": "coverage",
+    "mfu": 0.55,
+    "ram": 0,
+    "cap": 180,
+    "user_median": 12,
+    "sub_median": 8,
+    "sub_sigma": 0.9,
+    "sub_ratio": 0.4,
+    "sub_shares_prefix": false,
+    "sys": 15,
+    "inval": 10.0,
+    "kvshard": "dcp",
     "_ctx_cv2": {
      "gte": 0.56,
      "lt": 0.58
@@ -815,6 +819,24 @@
     "users": 64,
     "chunk": "65536",
     "user_sigma": 1.1,
+    "acc": 0.971,
+    "dspec": 3,
+    "eta": 0.4,
+    "t0": null,
+    "tar": null,
+    "trec": null,
+    "union": "coverage",
+    "mfu": 0.55,
+    "ram": 0,
+    "cap": 262,
+    "user_median": 12,
+    "sub_median": 8,
+    "sub_sigma": 0.9,
+    "sub_ratio": 0.4,
+    "sub_shares_prefix": false,
+    "sys": 30,
+    "inval": 1.0,
+    "kvshard": "dcp",
     "_ctx_cv2": {
      "gte": 0.635,
      "lt": 0.65
@@ -836,6 +858,24 @@
     "users": 64,
     "chunk": "65536",
     "user_sigma": 1.1,
+    "acc": 0.971,
+    "dspec": 3,
+    "eta": 0.4,
+    "t0": null,
+    "tar": null,
+    "trec": null,
+    "union": "coverage",
+    "mfu": 0.55,
+    "ram": 0,
+    "cap": 262,
+    "user_median": 12,
+    "sub_median": 8,
+    "sub_sigma": 0.9,
+    "sub_ratio": 0.4,
+    "sub_shares_prefix": false,
+    "sys": 30,
+    "inval": 1.0,
+    "kvshard": "dcp",
     "_ctx_cv2": {
      "gte": 0.635,
      "lt": 0.65
@@ -844,6 +884,123 @@
    "observed_rel": 0.0964,
    "max_rel": 0.12,
    "hypothesis": "follows moments_miss_sq on the same state (the P-K wait reads the second moment one for one)"
+  },
+  {
+   "quantity": "moments_miss_sq",
+   "where": {
+    "model": "Q4A3B",
+    "gpu": "B300",
+    "wdt": "nvfp4",
+    "kv": "fp8",
+    "ngpu": 8,
+    "tp": 2,
+    "users": 128,
+    "chunk": "16384",
+    "user_sigma": 0.5,
+    "acc": 0.971,
+    "dspec": 3,
+    "eta": 0.15,
+    "t0": null,
+    "tar": null,
+    "trec": null,
+    "union": "coverage",
+    "mfu": 0.35,
+    "ram": 256,
+    "cap": 262,
+    "user_median": 12,
+    "sub_median": 8,
+    "sub_sigma": 0.9,
+    "sub_ratio": 0.4,
+    "sub_shares_prefix": false,
+    "sys": 15,
+    "inval": 3.0,
+    "kvshard": "dcp",
+    "_ctx_cv2": {
+     "gte": 0.28,
+     "lt": 0.3
+    }
+   },
+   "observed_rel": 0.1953,
+   "max_rel": 0.235,
+   "hypothesis": "E[S^2] on a miss is the context's fourth moment: at user_sigma 0.5 (ctx_cv2 0.29, under the 0.9 heavy-tail gate) the explorer's 20,000 draws sit 19.5% above Python's 200,000 on this one Qwen4-35B-A3B 8xB300 DP4xTP2 state (the converted probe state of the retired 35B-A3B); the same state re-seeded six ways reads 0.0029 to 0.0036 against Python's 0.0030, so this seed is the high end of a sampling spread, not a model difference (2026-12-05)"
+  },
+  {
+   "quantity": "queue_wait_seconds",
+   "where": {
+    "model": "Q4A3B",
+    "gpu": "B300",
+    "wdt": "nvfp4",
+    "kv": "fp8",
+    "ngpu": 8,
+    "tp": 2,
+    "users": 128,
+    "chunk": "16384",
+    "user_sigma": 0.5,
+    "acc": 0.971,
+    "dspec": 3,
+    "eta": 0.15,
+    "t0": null,
+    "tar": null,
+    "trec": null,
+    "union": "coverage",
+    "mfu": 0.35,
+    "ram": 256,
+    "cap": 262,
+    "user_median": 12,
+    "sub_median": 8,
+    "sub_sigma": 0.9,
+    "sub_ratio": 0.4,
+    "sub_shares_prefix": false,
+    "sys": 15,
+    "inval": 3.0,
+    "kvshard": "dcp",
+    "_ctx_cv2": {
+     "gte": 0.28,
+     "lt": 0.3
+    }
+   },
+   "observed_rel": 0.1818,
+   "max_rel": 0.22,
+   "hypothesis": "follows moments_miss_sq on the same state (the P-K wait reads the second moment one for one)"
+  },
+  {
+   "quantity": "ttft_hit_fcfs",
+   "where": {
+    "model": "Q4A3B",
+    "gpu": "H200",
+    "wdt": "fp8",
+    "kv": "fp8",
+    "ngpu": 2,
+    "tp": 2,
+    "users": 64,
+    "inval": 60.0,
+    "chunk": "32768",
+    "acc": 0.971,
+    "dspec": 3,
+    "eta": 0.29,
+    "t0": null,
+    "tar": null,
+    "trec": null,
+    "union": "coverage",
+    "mfu": 0.45,
+    "ram": 0,
+    "cap": 180,
+    "user_median": 31,
+    "user_sigma": 0.81,
+    "sub_median": 8,
+    "sub_sigma": 0.9,
+    "sub_ratio": 0.1,
+    "sub_shares_prefix": false,
+    "sys": 15,
+    "kvshard": "dcp",
+    "_duty": {
+     "gte": 0.41,
+     "lt": 0.42
+    }
+   },
+   "observed_rel": 0.058,
+   "max_rel": 0.07,
+   "hypothesis": "queue wait + the hit's own prefill; at a 60% miss rate (ctx_cv2 0.74, duty 0.41) the wait carries E[S^2]'s sampling error: the same state re-seeded eight ways reads 0.276 to 0.300 against Python's 0.293, so this seed sits 0.1 pt past the 5.7% band's edge (2026-12-05)"
   }
  ]
 }

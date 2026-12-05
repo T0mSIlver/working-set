@@ -689,12 +689,12 @@ KNOB_SWEEP = [
 # the two operating-point conventions part company).
 SWEEP_ANCHORS = [
     dict(model="27B", gpu="H200", wdt="fp8", kv="fp8", ngpu=1, tp=1),
-    dict(model="35BA3B", gpu="H200", wdt="fp8", kv="fp8", ngpu=2, tp=2),
+    dict(model="Q4A3B", gpu="H200", wdt="fp8", kv="fp8", ngpu=2, tp=2),
     dict(model="GLM52", gpu="H200", wdt="fp8", kv="fp8", ngpu=8, tp=8),
     dict(model="MM35", gpu="H200", wdt="fp8", kv="fp8", ngpu=8, tp=2),
     # the KV-layout axis where it bites hardest: a single-latent cache AND a
     # single-latent per-session state on eight ranks (kvshard "replicate"
-    # pays 8x on both); the 27B / 35B-A3B anchors sit at tp <= kv_heads
+    # pays 8x on both); the 27B / Qwen4-35B-A3B TP2 anchors sit at tp <= kv_heads
     # where the axis is a no-op, and the GLM-5.3 anchor covers MLA at TP8
     dict(model="DSV41F", gpu="B300", wdt="fp8", kv="fp8", ngpu=8, tp=8),
     # GQA past its heads: 2 KV heads on 8 ranks replicate the cache 4x while
@@ -702,7 +702,7 @@ SWEEP_ANCHORS = [
     # carries a one-head indexer the single kv_heads under-replicates
     # (research/kv_tp_sharding.md, codex F6/F8)
     dict(model="Q38FN", gpu="B300", wdt="fp8", kv="fp8", ngpu=8, tp=8),
-    dict(model="35BA3B", gpu="B300", wdt="fp8", kv="fp8", ngpu=8, tp=8),
+    dict(model="Q4A3B", gpu="B300", wdt="fp8", kv="fp8", ngpu=8, tp=8),
 ]
 
 # The states the Monte-Carlo bands are measured on, named by content: a
@@ -718,11 +718,11 @@ SPREAD_PROBE = [
     dict(model='27B', gpu='H200', wdt='fp8', kv='fp8', ngpu=1, tp=1,
          burst=1),
     # H200 MoE deployment with DP3, TP2, and added RAM.
-    dict(model='35BA3B', gpu='H200', wdt='fp8', kv='fp8', ngpu=6, tp=2,
+    dict(model='Q4A3B', gpu='H200', wdt='fp8', kv='fp8', ngpu=6, tp=2,
          ram=256, mfu=0.55, sub_ratio=0.4, inval=0.5, users=16, think=45,
          turn=1000, burst=200, out=900, decode_floor=60),
     # B300 NVFP4 MoE deployment with DP4 and high subagent share.
-    dict(model='35BA3B', gpu='B300', wdt='nvfp4', kv='fp8', ngpu=8, tp=2,
+    dict(model='Q4A3B', gpu='B300', wdt='nvfp4', kv='fp8', ngpu=8, tp=2,
          ram=256, cap=262, eta=0.15, mfu=0.35, chunk='16384', user_median=12,
          user_sigma=0.5, sub_ratio=0.4, inval=3.0, users=128, turn=1000, burst=200),
     # H200 FP16-KV MoE deployment with DP2 and TP2.
@@ -754,7 +754,7 @@ SPREAD_PROBE = [
     # H200 huge-MoE reference deployment on TP8.
     dict(model='GLM52', gpu='H200', wdt='fp8', kv='fp8', ngpu=8, tp=8),
     # H200 MoE sweep state at full memory-bandwidth utilization (eta = 1).
-    dict(model='35BA3B', gpu='H200', wdt='fp8', kv='fp8', ngpu=2, tp=2,
+    dict(model='Q4A3B', gpu='H200', wdt='fp8', kv='fp8', ngpu=2, tp=2,
          eta=1.0),
     # H200 FP16-KV MoE deployment on DP3xTP2.
     dict(model='MM35', gpu='H200', wdt='fp8', kv='fp16', ngpu=6, tp=2,
@@ -772,7 +772,7 @@ SPREAD_PROBE = [
          cap=64, eta=0.15, chunk='16384', user_sigma=0.5, sub_ratio=0.0,
          inval=10.0, sla=20, turn=1000, out=900, decode_floor=10),
     # B300 NVFP4 MoE deployment with DP2 and added RAM.
-    dict(model='35BA3B', gpu='B300', wdt='nvfp4', kv='fp8', ngpu=2, tp=1,
+    dict(model='Q4A3B', gpu='B300', wdt='nvfp4', kv='fp8', ngpu=2, tp=1,
          ram=256, cap=64, eta=0.3, user_median=60, user_sigma=0.5, sys=30,
          users=128, think=15, sla=5, turn=1000, out=900, decode_floor=60),
     # B300 NVFP4 FP16-KV MoE deployment with DP3 and high context variance.

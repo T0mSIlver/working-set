@@ -28,7 +28,6 @@ FIX = Path(__file__).parent / "fixtures" / "hf"
 # catalogue key -> the public repo its constants were measured on
 REPOS = {
     "27B": "Qwen/Qwen3.8-27B-FP8",
-    "35BA3B": "Qwen/Qwen3.6-35B-A3B-FP8",
     "MM35": "mistralai/Mistral-Medium-3.5-128B",
     "GLM52": "zai-org/GLM-5.3",
     "DSV4F": "deepseek-ai/DeepSeek-V4-Flash-0731",
@@ -45,16 +44,10 @@ REPOS = {
 EXPLAINED = {
     # owner decision: the Qwens are priced at 1M via YaRN over 262,144 native
     ("27B", "max_ctx"): "yarn",
-    ("35BA3B", "max_ctx"): "yarn",
     ("Q38FN", "max_ctx"): "yarn",
     # the baseline's stated as-deployed 28.8 GiB; the checkpoint is 30.87e9,
     # within 0.2% (catalog.toml says so)
     ("27B", "w_resident"): 0.002,
-    # the catalogue's "~35.5B params x 1B FP8" estimate. The checkpoint is
-    # 37.45e9 (BF16 attention, DeltaNet, embeddings and a 0.9 GB vision
-    # tower), so the catalogue holds 1.95 GB less than vLLM loads: a real gap,
-    # left for a modelling change rather than papered over here
-    ("35BA3B", "w_resident"): 0.056,
     # rounded to four significant figures in the catalogue
     ("MM35", "w_resident"): 1e-4,
     ("GLM52", "w_resident"): 2e-4,
@@ -107,9 +100,9 @@ def test_what_the_draft_withholds():
     for k in ("GLM52", "DSV4F", "DSV41F", "Q38FN", "GLM53F", "ML4", "K31P"):
         assert "kv_bpt" in todo[k], k
     # recurrent state and the MoE split are always a person's
-    for k in ("27B", "35BA3B", "Q38FN", "GLM53F", "K31P"):
+    for k in ("27B", "Q38FN", "GLM53F", "K31P"):
         assert {"rec_layers", "deltanet_state"} <= todo[k], k
-    for k in ("35BA3B", "GLM52", "DSV4F", "ML4", "K31P"):
+    for k in ("GLM52", "DSV4F", "ML4", "K31P"):
         assert {"w_decode_shared", "w_route_pertok", "w_route_total"} <= todo[k], k
     # a DSpark drafter's windows are state: Mistral-Large-4 has no recurrence
     # but must not be told deltanet_state = 0
@@ -556,12 +549,12 @@ def test_one_node_tp_sizes_vllm_accepts(key):
 def test_tp_rules_name_the_dimension():
     # Mistral-Medium-3.5: 96 heads divide by 3, its 8 KV heads do not
     assert tp_refusals(_facts("MM35"), 3)[0] == "8 KV heads do not divide by 3"
-    # Qwen3.6-35B-A3B at TP8 replicates its 2 KV heads: accepted
-    assert tp_refusals(_facts("35BA3B"), 8) == []
+    # Qwen3.8-Flash-Next at TP8 replicates its 2 KV heads: accepted
+    assert tp_refusals(_facts("Q38FN"), 8) == []
     # MLA models skip the KV rule (GLM-5.3 states 64 KV heads)
     assert _facts("GLM52").kv_heads is None
     # expert parallelism lifts the expert-width rule only
-    f = _facts("35BA3B")
+    f = _facts("Q38FN")
     assert any("moe_intermediate_size" in r for r in tp_refusals(f, 3))
     assert not any("moe_intermediate_size" in r
                    for r in tp_refusals(f, 3, expert_parallel=True))
