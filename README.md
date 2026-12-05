@@ -323,7 +323,7 @@ bytes, priced from one vLLM anchor, give 24M. Method, sources and the misses:
 
   ```bash
   uv run ws selfcheck                # the shared model's self-checks (src/workingset/model.py)
-  uv run scripts/tables.py           # the tables behind docs/scenarios.md (frozen, see its first line)
+  uv run scripts/tables.py           # capacity tables on the current models (docs/scenarios.md keeps the study's)
   ```
 
 - [research/](research/) — sourced constants for each model and GPU;

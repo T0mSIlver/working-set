@@ -99,7 +99,7 @@ was unchanged. Percent = runs passed / 267 (2.1) or / 198 (4.0, 4.1).
 |---|---|---|---|---|---|---|---|---|---|
 | `27B` | `qwen3-8-27b` | Qwen3.8 27B (xhigh) | **79.8%** | 213 | **5.6%** | 11 | **5.6%** | 11 | 2026-08-14 |
 | — | `qwen3-6-27b` | Qwen3.6 27B (Reasoning) — the model `27B` was until 2026-09-05 | 60.7% | 162 | — | — | — | — | 2026-04-22 |
-| — | `qwen3-6-35b-a3b` | Qwen3.6 35B A3B (Reasoning) — the model `35BA3B` was until 2026-12-05, when Qwen4-35B-A3B replaced it; figures unchanged | **44.9%** | 120 | **0.0%** | 0 | **0.0%** | 0 | 2026-04-16 |
+| — | `qwen3-6-35b-a3b` | Qwen3.6 35B A3B (Reasoning), retired from the study 2026-12-05 | **44.9%** | 120 | **0.0%** | 0 | **0.0%** | 0 | 2026-04-16 |
 | `MM35` | `mistral-medium-3-5` | Mistral Medium 3.5 (high) | **50.6%** | 135 | **0.0%** | 0 | **0.0%** | 0 | 2026-04-29 |
 | `GLM52` | `glm-5-3` | GLM-5.3 (max) | **83.9%** | 224 | **41.9%** | 83 | **40.9%** | 81 | 2026-08-18 |
 | — | `glm-5-2` | GLM-5.2 (max) — the model `GLM52` was until 2026-09-06 | 77.9% | 208 | — | — | — | — | 2026-06-16 |
