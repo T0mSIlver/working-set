@@ -214,18 +214,27 @@ export function decodeStepSeconds(m, topo, n, kvBytes, dc, k = m.spec_tokens){
 // read + write of the whole state unless the model says otherwise (mirrors
 // Model.state_traffic — the DeepSeek Flash models' windows are read inside kv_decode_const)
 export function state_traffic(m){ return m.state_step_bytes ?? 2 * m.deltanet_state; }
-// FP16-KV transform (mirrors Python's with_kv_dtype): doubles kv_bpt AND the
-// top-k main-KV gathers (kv_decode_const) of a sparse-decode model; the
-// quantized indexer scan (kv_decode_bpt) keeps its own width. Identity for
-// fp8 and for models whose FP16 arm is not servable (kv_fp16_ok false).
+// KV-dtype transform (mirrors Python's with_kv_dtype). FP16 doubles kv_bpt
+// AND the top-k main-KV gathers (kv_decode_const) of a sparse-decode model;
+// the quantized indexer scan (kv_decode_bpt) keeps its own width. Identity
+// for fp8 and for models whose FP16 arm is not servable (kv_fp16_ok false).
+// NVFP4 swaps in the row the catalogue states (kv_nvfp4) and THROWS on a
+// model without one: servableKv resolves the page-wide toggle per model
+// first, so a request that reaches here unresolved is a bug, not a choice.
 // ONE implementation, called by modelFor and by the load-time unit checks.
 export function withKvDtype(m, kv){
-  // one-way door (mirrors with_kv_dtype): an fp16 arm must not be converted
-  // again or "back" — a round-trip would double-double and un-stamp kv_dtype
-  if (m.kv_dtype === "fp16")
+  // one-way door (mirrors with_kv_dtype): a converted arm must not be
+  // converted again or "back" — a round-trip would re-scale and un-stamp kv_dtype
+  if (m.kv_dtype && m.kv_dtype !== "fp8")
     throw new Error("withKvDtype expects a base (fp8) model");
   if (m.kv_gpu)
     throw new Error(`${m.name}: withKvDtype must run before withGpu`);
+  if (kv === "nvfp4"){
+    if (!m.kv_nvfp4)
+      throw new Error(`${m.name}: no NVFP4 KV arm (kv_nvfp4; research/nvfp4.md #3)`);
+    const [kv_bpt, kv_decode_const] = m.kv_nvfp4;
+    return { ...m, kv_bpt, kv_decode_const, kv_dtype: "nvfp4", name: m.name + " [NVFP4 KV]" };
+  }
   if (kv !== "fp16" || m.kv_fp16_ok === false) return m;
   return { ...m, kv_bpt: m.kv_bpt*2, kv_index_bpt: (m.kv_index_bpt||0)*2,
            kv_decode_const: (m.kv_decode_const||0)*2,
@@ -239,7 +248,7 @@ export function withKvDtype(m, kv){
 export function withGpu(m, gpuKey){
   if (!m.kv_hopper_fp8) return m;
   if (m.kv_gpu) throw new Error(`${m.name}: already resolved for ${m.kv_gpu}`);
-  if (m.kv_dtype !== "fp16" && !CONFIG.GPUS[gpuKey].supports_nvfp4){
+  if ((m.kv_dtype ?? "fp8") === "fp8" && !CONFIG.GPUS[gpuKey].supports_nvfp4){
     const [kv_bpt, kv_decode_const] = m.kv_hopper_fp8;
     return { ...m, kv_bpt, kv_decode_const, kv_gpu: gpuKey };
   }
@@ -249,8 +258,11 @@ export function withGpu(m, gpuKey){
 // check_dtype_supported): GLM-5.3-Flash's fp8 KV cache is Blackwell-only —
 // "Hopper ... must run BF16 KV" (vLLM recipe) — so on H200 the fp8 request
 // resolves to fp16. Keeps the frontier table and tiles from ever pricing an
-// unservable arm, whatever the global toggle says.
+// unservable arm, whatever the global toggle says. NVFP4 KV exists only on
+// a model trained for it (kv_nvfp4): every other model prices its FP8 arm,
+// then the fp8 rule above applies.
 export function servableKv(m, kv, gpuKey){
+  if (kv === "nvfp4" && !m.kv_nvfp4) kv = "fp8";
   return (kv === "fp8" && m.kv_fp8_blackwell_only === true
           && !CONFIG.GPUS[gpuKey].supports_nvfp4) ? "fp16" : kv;
 }
@@ -304,13 +316,13 @@ function checkDtypeSupported(m, topo){
   // GPU-coupled KV dtype (GLM-5.3-Flash): fp8 KV is Blackwell-only — the
   // BF16-KV arm (withKvDtype "fp16", which stamps kv_dtype) must be priced
   // on Hopper instead (mirrors Python's check_dtype_supported)
-  if (m.kv_fp8_blackwell_only === true && m.kv_dtype !== "fp16"
+  if (m.kv_fp8_blackwell_only === true && (m.kv_dtype ?? "fp8") === "fp8"
       && !gpu.supports_nvfp4)
     throw new Error(`${m.name}: FP8 KV is Blackwell-only — price the BF16-KV arm on ${gpu.name}`);
   // GPU-coupled FP8 row (GLM-5.3): the base constants are the Blackwell row,
   // so a Hopper topology needs withGpu's swap and a swapped model may price
   // Hopper only (mirrors Python's check_dtype_supported)
-  if (m.kv_hopper_fp8 && m.kv_dtype !== "fp16"){
+  if (m.kv_hopper_fp8 && (m.kv_dtype ?? "fp8") === "fp8"){
     const hopperRow = !!m.kv_gpu && !CONFIG.GPUS[m.kv_gpu].supports_nvfp4;
     if (hopperRow !== !gpu.supports_nvfp4)
       throw new Error(`${m.name}: its FP8 cache row depends on the GPU — price withGpu(m, "${gpu.name}") on this topology`);

@@ -8,7 +8,7 @@
   "max_rel": "the ceiling this entry buys; a known 4% difference must not license a 40% one",
   "hypothesis": "one line on the cause"
  },
- "_measured_at": "2026-09-10, tests/golden/vectors.json schema 1, 814 vectors / 46,398 comparisons (the DSv4.1-Flash swap: 5xH200 / 2xB300 minimum fits, no NVFP4 arm; step 3 of build_states now seeds each deployment's knob draw by its own key, and the spread probe is pinned into the state set), against src/workingset/model.py with steady_decode_point capped at the GPU-resident population on both sides. 176 comparisons are allowlisted; 8 censored explorer warm fills (DSv4.1-Flash at 890 B/token, >60,000 sessions per fill) are compared as lower bounds by the test itself. 2026-09-10 (KV layout): +16 vectors on the kvshard axis (three anchors' sweeps and three replicate+offload combinations); no band or entry moved. 2026-11-02 (issue #117, the cache as a hit rate): 955 vectors / 67,805 comparisons, 298 allowlisted, 84 compared as lower bounds on censored explorer fills. Every at-load figure is priced at the miss share at the state's users and the four latency ceilings are capacity-aware at W, so 23 entries gated on _miss_share_swing (just past the knee) and _warm_p5 (a handful of sessions past it) are new, and five entries that match nothing any more are gone (the ceilings' widened bands and the duty moving with the share cover them). 2026-11-04 (Mistral-Large-4): 979 vectors / 69,509 comparisons; the 28th SPREAD_PROBE entry (ML4 8xB300 TP8 FP8) narrowed the max_users_decode band from 3.5% to 3.4% and ttft_hit_ps's from 3.4% to 3.3%, so the integer-bisection gate widens from a ceiling of 25 to 29 and one past-knee ttft_hit_ps entry is new; no vector of another model moved. 2026-11-04 (issue #122, vLLM's real MLA rows): 1,001 vectors / 71,071 comparisons. GLM-5.3's H200 FP8 vectors (27) and every Mistral-Large-4 vector (16) moved, and GLM-5.3's FP16 arm added 22; no other vector changed. The new FP16 states land in two known regimes at once (past the knee at duty 0.82), in GLM-5.3's dense-priced heavy tail, and at the steady cap's edge: 14 entries are new and one is widened, each gated on its cause. 2026-11-04 (WS-9/WS-10, one decode step equation and tokens per step from acceptance and draft depth): 1,006 vectors; every decode figure moved. The JS mirror agrees on every new quantity (decode_step_n8_ms exact), and eight entries matched nothing any more and are gone: the duty-band ttft_*, spike_tolerance* and burst_drain_seconds_b32 entries, four GLM-5.3 dense-priced-tail entries, and the steady-cap-edge steady_saturated entry. 2026-11-05 (Kimi-K3.1-Pro): 1017 vectors / 73,224 comparisons; the 29th SPREAD_PROBE entry (K31P 8xB300 TP8) narrowed ttft_hit_ps's band from 3.3% to 3.2%, ttft_hit_fcfs's from 6.1% to 5.9% and power_d_d's from 5.1% to 4.6%, so one existing state of each is new here; no vector of another model moved. 2026-11-16 (Engram tables in host memory, DSv4.1-Flash's FP8 cache): 1,027 vectors / 73,944 comparisons. Every DSv4.1-Flash (46) and Qwen3.8-Flash-Next (124) vector moved; 10 DSv4.1-Flash states are new (3xH200 and the NVFP4 TP2 splits now fit); no vector of another model moved. The re-measured bands left 14 entries matching nothing (gone) and put one Qwen power_d_d state just past its band (new). 2026-12-04 (Qwen4-35B-A3B): 841 vectors; the 30th and 31st SPREAD_PROBE entries (Q4A3B 1xH200 TP1 FP8, 2xB300 DP2 NVFP4) moved 28 bands by up to 0.024 (queue_wait_seconds and cold_wait_seconds widened from 8.2% to 8.7%), so the 35B-A3B queue_wait_seconds entry matched nothing and is gone, and one Q4A3B state's moments_miss_sq / queue_wait_seconds pair is new; no vector value of another model moved (their ids renumbered).",
+ "_measured_at": "2026-09-10, tests/golden/vectors.json schema 1, 814 vectors / 46,398 comparisons (the DSv4.1-Flash swap: 5xH200 / 2xB300 minimum fits, no NVFP4 arm; step 3 of build_states now seeds each deployment's knob draw by its own key, and the spread probe is pinned into the state set), against src/workingset/model.py with steady_decode_point capped at the GPU-resident population on both sides. 176 comparisons are allowlisted; 8 censored explorer warm fills (DSv4.1-Flash at 890 B/token, >60,000 sessions per fill) are compared as lower bounds by the test itself. 2026-09-10 (KV layout): +16 vectors on the kvshard axis (three anchors' sweeps and three replicate+offload combinations); no band or entry moved. 2026-11-02 (issue #117, the cache as a hit rate): 955 vectors / 67,805 comparisons, 298 allowlisted, 84 compared as lower bounds on censored explorer fills. Every at-load figure is priced at the miss share at the state's users and the four latency ceilings are capacity-aware at W, so 23 entries gated on _miss_share_swing (just past the knee) and _warm_p5 (a handful of sessions past it) are new, and five entries that match nothing any more are gone (the ceilings' widened bands and the duty moving with the share cover them). 2026-11-04 (Mistral-Large-4): 979 vectors / 69,509 comparisons; the 28th SPREAD_PROBE entry (ML4 8xB300 TP8 FP8) narrowed the max_users_decode band from 3.5% to 3.4% and ttft_hit_ps's from 3.4% to 3.3%, so the integer-bisection gate widens from a ceiling of 25 to 29 and one past-knee ttft_hit_ps entry is new; no vector of another model moved. 2026-11-04 (issue #122, vLLM's real MLA rows): 1,001 vectors / 71,071 comparisons. GLM-5.3's H200 FP8 vectors (27) and every Mistral-Large-4 vector (16) moved, and GLM-5.3's FP16 arm added 22; no other vector changed. The new FP16 states land in two known regimes at once (past the knee at duty 0.82), in GLM-5.3's dense-priced heavy tail, and at the steady cap's edge: 14 entries are new and one is widened, each gated on its cause. 2026-11-04 (WS-9/WS-10, one decode step equation and tokens per step from acceptance and draft depth): 1,006 vectors; every decode figure moved. The JS mirror agrees on every new quantity (decode_step_n8_ms exact), and eight entries matched nothing any more and are gone: the duty-band ttft_*, spike_tolerance* and burst_drain_seconds_b32 entries, four GLM-5.3 dense-priced-tail entries, and the steady-cap-edge steady_saturated entry. 2026-11-05 (Kimi-K3.1-Pro): 1017 vectors / 73,224 comparisons; the 29th SPREAD_PROBE entry (K31P 8xB300 TP8) narrowed ttft_hit_ps's band from 3.3% to 3.2%, ttft_hit_fcfs's from 6.1% to 5.9% and power_d_d's from 5.1% to 4.6%, so one existing state of each is new here; no vector of another model moved. 2026-11-16 (Engram tables in host memory, DSv4.1-Flash's FP8 cache): 1,027 vectors / 73,944 comparisons. Every DSv4.1-Flash (46) and Qwen3.8-Flash-Next (124) vector moved; 10 DSv4.1-Flash states are new (3xH200 and the NVFP4 TP2 splits now fit); no vector of another model moved. The re-measured bands left 14 entries matching nothing (gone) and put one Qwen power_d_d state just past its band (new). 2026-12-04 (Qwen4-35B-A3B): 841 vectors; the 30th and 31st SPREAD_PROBE entries (Q4A3B 1xH200 TP1 FP8, 2xB300 DP2 NVFP4) moved 28 bands by up to 0.024 (queue_wait_seconds and cold_wait_seconds widened from 8.2% to 8.7%), so the 35B-A3B queue_wait_seconds entry matched nothing and is gone, and one Q4A3B state's moments_miss_sq / queue_wait_seconds pair is new; no vector value of another model moved (their ids renumbered). 2026-12-04 (NVFP4 KV arm, Qwen4-35B-A3B only): 886 vectors; 45 Q4A3B NVFP4-KV states are new, no band and no other vector value moved, and one new state's moments_miss_sq / queue_wait_seconds pair joins the allowlist.",
  "entries": [
   {
    "quantity": "steady_n",
@@ -793,6 +793,40 @@
    },
    "observed_rel": 0.1161,
    "max_rel": 0.14,
+   "hypothesis": "follows moments_miss_sq on the same state (the P-K wait reads the second moment one for one)"
+  },
+  {
+   "quantity": "moments_miss_sq",
+   "where": {
+    "model": "Q4A3B",
+    "gpu": "H200",
+    "wdt": "fp8",
+    "kv": "nvfp4",
+    "ngpu": 1,
+    "tp": 1,
+    "users": 64,
+    "chunk": "65536",
+    "user_sigma": 1.1
+   },
+   "observed_rel": 0.0993,
+   "max_rel": 0.12,
+   "hypothesis": "E[S^2] on a miss is the context's fourth moment: at user_sigma 1.1 (ctx_cv2 0.64, under the 0.9 heavy-tail gate) the explorer's 20,000 draws sit 9.9% below Python's 200,000 on this NVFP4-KV state, the other sign of the 4xB300 Q4A3B entry above (2026-12-04)"
+  },
+  {
+   "quantity": "queue_wait_seconds",
+   "where": {
+    "model": "Q4A3B",
+    "gpu": "H200",
+    "wdt": "fp8",
+    "kv": "nvfp4",
+    "ngpu": 1,
+    "tp": 1,
+    "users": 64,
+    "chunk": "65536",
+    "user_sigma": 1.1
+   },
+   "observed_rel": 0.0964,
+   "max_rel": 0.12,
    "hypothesis": "follows moments_miss_sq on the same state (the P-K wait reads the second moment one for one)"
   }
  ]

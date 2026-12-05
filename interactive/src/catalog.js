@@ -1275,6 +1275,10 @@ export const CATALOG = {
    "name": "Qwen4-35B-A3B (MoE, ~3B active, QSA+n-gram)",
    "kv_bpt": 11627,
    "kv_index_bpt": 363,
+   "kv_nvfp4": [
+    6699,
+    11796480
+   ],
    "deltanet_state": 33423360,
    "w_resident": 39676106232,
    "w_engram": 20480458754,
@@ -1326,7 +1330,7 @@ export const CATALOG = {
     "kv": {
      "kind": "derived",
      "basis": "config",
-     "note": "11 attention layers × 2 KV heads × 256 plus the indexer, FP8",
+     "note": "11 attention layers × 2 KV heads × 256 plus the indexer, FP8; the NVFP4 arm at 0.5625 B a value with the indexer kept FP8, as vLLM's recipe serves it",
      "ref": "research/model_qwen4_35ba3b.md"
     },
     "decode": {
@@ -1359,8 +1363,9 @@ export const CATALOG = {
    },
    "explorer": {
     "short": "Q4-35B-A3B",
-    "tip": "Qwen4-35B-A3B — MoE, ~3B active (+20.5 GB FP8 n-gram table in host memory): 40 layers (30 DeltaNet + 10 QSA sparse attention) → 11.4 KiB/token stored with the MTP layer, decode reads the top 2,048 tokens + an indexer scan; 256 experts / 8 routed (kink at n = 32) and a 31.9 MiB bf16 state per session. 39.7 GB on the GPUs: fits one H200, the vLLM recipe's TP1. Everything but the experts stays BF16, so each step reads 4.63 GB before any expert. vLLM's recipe runs an NVFP4 KV cache (trained for it, ~1.7x smaller than FP8); the page prices FP8. NVFP4 weights: RadixArk's ModelOpt checkpoint, routed experts only. No Terminal-Bench 2.1 or 4.0 run at AA (4.1: 21.2%). Multimodal: the 0.89 GB vision tower stays resident; priced on text only. 1M native context.",
+    "tip": "Qwen4-35B-A3B — MoE, ~3B active (+20.5 GB FP8 n-gram table in host memory): 40 layers (30 DeltaNet + 10 QSA sparse attention) → 11.4 KiB/token stored with the MTP layer, decode reads the top 2,048 tokens + an indexer scan; 256 experts / 8 routed (kink at n = 32) and a 31.9 MiB bf16 state per session. 39.7 GB on the GPUs: fits one H200, the vLLM recipe's TP1. Everything but the experts stays BF16, so each step reads 4.63 GB before any expert. vLLM's recipe runs an NVFP4 KV cache (trained for it): the KV dtype control's NVFP4 arm, 6.5 KiB/token, 1.74x below FP8. NVFP4 weights: RadixArk's ModelOpt checkpoint, routed experts only. No Terminal-Bench 2.1 or 4.0 run at AA (4.1: 21.2%). Multimodal: the 0.89 GB vision tower stays resident; priced on text only. 1M native context.",
     "speculative_config": "{\"method\":\"mtp\",\"num_speculative_tokens\":3,\"index_share_for_mtp_iteration\":true}",
+    "kv_tip": "Qwen4-35B-A3B is trained for an NVFP4 KV cache and vLLM's recipe serves it that way (--kv-cache-dtype nvfp4, on H200 and Blackwell): NVFP4 stores the attention K/V at 0.5625 B a value, 6,699 B/token with the FP8 indexer keys, 1.74x below the FP8 row (11,627 B) and 3.5x below FP16; the top-2048 decode reads shrink the same way. FP8 stays the default, comparable with every other model. Weights and the DeltaNet state are unaffected.",
     "recipe": [
      {
       "at": 1,
@@ -1372,7 +1377,7 @@ export const CATALOG = {
       "flags": [
        "--attention-config.indexer_kv_dtype fp8"
       ],
-      "note": "Qwen4 ships in the vllm/vllm-openai:qwen4 image; the recipe serves --kv-cache-dtype nvfp4 (the model is trained for it), which the page does not price"
+      "note": "Qwen4 ships in the vllm/vllm-openai:qwen4 image; the recipe serves --kv-cache-dtype nvfp4 (the model is trained for it), the KV dtype control's NVFP4 arm"
      }
     ]
    }

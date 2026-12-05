@@ -408,6 +408,22 @@ export function unitChecks(){
     "Q4A3B shared read = the exact BF16 ledger sum; resident + n-gram table = total_size");
   console.assert(q4.nvfp4_w[3] === 256*1769496*40 && q4.nvfp4_w[1] === q4.w_decode_shared,
     "Q4A3B NVFP4 changes the routed experts only");
+  // NVFP4 KV (mirror _selfcheck): only a model trained for it has the arm;
+  // the page-wide toggle resolves to FP8 on every other model
+  const q4n = withKvDtype(q4, "nvfp4");
+  console.assert(q4n.kv_bpt === 6699 && q4n.kv_decode_const === 10*2048*1024*0.5625 &&
+                 q4n.kv_index_bpt === q4.kv_index_bpt && q4n.kv_decode_bpt === q4.kv_decode_bpt &&
+                 q4n.kv_dtype === "nvfp4" && withGpu(q4n, "H200") === q4n,
+    "Q4A3B NVFP4 KV: K/V at 0.5625 B a value, the fp8 indexer unchanged, served on H200 too");
+  console.assert(Object.keys(CONFIG.MODELS).filter(k => CONFIG.MODELS[k].kv_nvfp4).join() === "Q4A3B" &&
+                 servableKv(CONFIG.MODELS["35BA3B"], "nvfp4", "B300") === "fp8" &&
+                 servableKv(CONFIG.MODELS["GLM53F"], "nvfp4", "H200") === "fp16" &&
+                 servableKv(q4, "nvfp4", "H200") === "nvfp4",
+    "servableKv: NVFP4 KV only on Q4A3B; elsewhere the FP8 rule applies");
+  let nvKvThrew = 0;
+  for (const f of [() => withKvDtype(CONFIG.MODELS["35BA3B"], "nvfp4"), () => withKvDtype(q4n, "nvfp4")])
+    try { f(); } catch(e){ nvKvThrew++; }
+  console.assert(nvKvThrew === 2, "withKvDtype nvfp4 throws without kv_nvfp4 and on a converted arm");
   // GLM-5.3-Flash identities (research/model_glm53flash.md; mirror _selfcheck)
   const g53 = CONFIG.MODELS["GLM53F"];
   console.assert(g53.kv_bpt === 12*512 + 12*132/4,

@@ -129,6 +129,10 @@ function enforceConstraints(){
   if (!nvOk && state.wdt === "nvfp4") state.wdt = "fp8";
   const fp16Ok = m.kv_fp16_ok !== false;
   if (!fp16Ok && state.kv === "fp16") state.kv = "fp8";
+  // NVFP4 KV only on a model trained for it (kv_nvfp4, its recipe's arm);
+  // it snaps back before the fp8 rule below, so GLM-5.3-Flash still lands on BF16
+  const kvNvOk = !!m.kv_nvfp4;
+  if (!kvNvOk && state.kv === "nvfp4") state.kv = "fp8";
   // GLM-5.3-Flash on Hopper: fp8 KV is not servable (Blackwell-only), so
   // the selection snaps to FP16/BF16 and the fp8 button locks — the same
   // "illegal selections snap back rather than silently mis-pricing" policy
@@ -160,6 +164,7 @@ function enforceConstraints(){
   document.querySelector('#seg-wdt button[data-v="nvfp4"]').disabled = !nvOk;
   document.querySelector('#seg-kv button[data-v="fp16"]').disabled = !fp16Ok;
   document.querySelector('#seg-kv button[data-v="fp8"]').disabled = !fp8Ok;
+  document.querySelector('#seg-kv button[data-v="nvfp4"]').disabled = !kvNvOk;
   document.querySelector('#seg-state button[data-v="fp32"]').disabled = !stateOk;
   document.querySelector('#seg-wover button[data-v="p15"]').disabled = !woverOk;
   // control explanations live in the label tooltips, not under the knobs;
@@ -168,7 +173,7 @@ function enforceConstraints(){
   // tip; {state_mib} is its per-session state in MiB
   const short = m.name.split(" (")[0], ex = m.explorer;
   document.getElementById('kv-tip').setAttribute('data-tip', ex.kv_tip ?? (fp16Ok
-    ? "All constants assume the FP8 KV cache (--kv-cache-dtype fp8_e4m3), as tested in the baseline. FP16 doubles KV bytes/token: half the pool, slower decode. Weights & DeltaNet state unaffected."
+    ? "All constants assume the FP8 KV cache (--kv-cache-dtype fp8_e4m3), as tested in the baseline. FP16 doubles KV bytes/token: half the pool, slower decode. NVFP4 exists only for a model trained for it. Weights & DeltaNet state unaffected."
     : `${short}: FP16 KV is not servable, so the toggle is disabled.`));
   document.getElementById('state-tip').setAttribute('data-tip',
     ex.state_tip?.replaceAll('{state_mib}', fmt(m.deltanet_state/MIB,1)) ?? (stateOk
@@ -492,7 +497,7 @@ function waitStatLabel(){ return state.ttft_pct === 'mean' ? 'mean' : `p${state.
 const URL_ENUMS = {
   model: () => Object.keys(CONFIG.MODELS),
   gpu:   () => Object.keys(CONFIG.GPUS),
-  wdt:   () => ["fp8","nvfp4"], kv: () => ["fp8","fp16"],
+  wdt:   () => ["fp8","nvfp4"], kv: () => ["fp8","fp16","nvfp4"],
   state_dt: () => ["bf16","fp32"], wover: () => ["pub","p15"],
   kvshard: () => ["dcp","replicate"],
   engram: () => ["cpu","gpu"],
