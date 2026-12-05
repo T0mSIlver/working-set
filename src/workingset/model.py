@@ -474,6 +474,18 @@ _CATALOG_TUPLES = ("nvfp4_w", "kv_hopper_fp8", "kv_nvfp4", "vllm_tp")
 _CATALOG_KV_PAIRS = ("kv_hopper_fp8", "kv_nvfp4")
 
 
+def _is_byte_count(x) -> bool:
+    """A positive, finite number that float arithmetic can carry: an integer
+    past the float range (10**400) would overflow later, in the pool sums."""
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        return False
+    try:
+        f = float(x)
+    except OverflowError:
+        return False
+    return math.isfinite(f) and f > 0
+
+
 def _model_from_catalog(key: str, row: dict) -> Model:
     known = {f.name for f in fields(Model)}
     unknown = set(row) - known - CATALOG_EXTRA_KEYS
@@ -483,9 +495,7 @@ def _model_from_catalog(key: str, row: dict) -> Model:
         v = row.get(k)
         if v is not None and not (
                 isinstance(v, (list, tuple)) and len(v) == 2
-                and all(isinstance(x, (int, float)) and not isinstance(x, bool)
-                        and (isinstance(x, int) or math.isfinite(x)) and x > 0
-                        for x in v)):
+                and all(_is_byte_count(x) for x in v)):
             raise ValueError(f"catalog model {key!r}: {k} must be [kv_bpt, kv_decode_const], "
                              f"two positive byte counts; got {v!r}")
     return Model(**{k: (tuple(v) if k in _CATALOG_TUPLES else v)
