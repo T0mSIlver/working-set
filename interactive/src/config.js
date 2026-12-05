@@ -112,7 +112,7 @@ export const CONFIG = {
   WARM_ITER: 700,
   // The decode x-axis is DYNAMIC: it must always reach the stress point this
   // study cares about — every GPU-resident warm session decoding at once — which
-  // is ~94 seqs for the 27B on one H200 but ~680 for the 35B-A3B on TP2. NMIN
+  // is ~94 seqs for the 27B on one H200 but ~590 for Qwen4-35B-A3B on TP2. NMIN
   // keeps small configs on a familiar axis; HEADROOM leaves room past warm p95.
   DECODE_ITER: 600, DECODE_NMIN: 120, DECODE_HEADROOM: 1.15, DECODE_SAMPLES: 60,
   // Sweep cost is O(iter x nMax) (see decodeCurves' shared draw), so iterations

@@ -99,7 +99,7 @@ was unchanged. Percent = runs passed / 267 (2.1) or / 198 (4.0, 4.1).
 |---|---|---|---|---|---|---|---|---|---|
 | `27B` | `qwen3-8-27b` | Qwen3.8 27B (xhigh) | **79.8%** | 213 | **5.6%** | 11 | **5.6%** | 11 | 2026-08-14 |
 | — | `qwen3-6-27b` | Qwen3.6 27B (Reasoning) — the model `27B` was until 2026-09-05 | 60.7% | 162 | — | — | — | — | 2026-04-22 |
-| `35BA3B` | `qwen3-6-35b-a3b` | Qwen3.6 35B A3B (Reasoning) | **44.9%** | 120 | **0.0%** | 0 | **0.0%** | 0 | 2026-04-16 |
+| — | `qwen3-6-35b-a3b` | Qwen3.6 35B A3B (Reasoning) — the model `35BA3B` was until 2026-12-05, when Qwen4-35B-A3B replaced it; figures unchanged | **44.9%** | 120 | **0.0%** | 0 | **0.0%** | 0 | 2026-04-16 |
 | `MM35` | `mistral-medium-3-5` | Mistral Medium 3.5 (high) | **50.6%** | 135 | **0.0%** | 0 | **0.0%** | 0 | 2026-04-29 |
 | `GLM52` | `glm-5-3` | GLM-5.3 (max) | **83.9%** | 224 | **41.9%** | 83 | **40.9%** | 81 | 2026-08-18 |
 | — | `glm-5-2` | GLM-5.2 (max) — the model `GLM52` was until 2026-09-06 | 77.9% | 208 | — | — | — | — | 2026-06-16 |
@@ -121,7 +121,7 @@ is an absence.
 Not taken, for the record: Qwen3.8 27B's other effort levels (2.1 low 67.4%,
 medium 65.2%, non-reasoning 49.1%; 4.0 low 2.5%, medium 5.1%, non-reasoning
 no run — xhigh is the level AA's index runs), the non-reasoning variants
-(Qwen3.6 27B 51.3%, 35B-A3B 41.6%, GLM-5.2 51.7% on 2.1, none of which has a
+(Qwen3.6 27B 51.3%, GLM-5.2 51.7% on 2.1, none of which has a
 4.0 run) and AA's *Terminal-Bench Hard* (only four of the seven models in the
 study on 2026-09-10 have a run, so it cannot be an axis).
 
@@ -141,7 +141,7 @@ free key; the pages were used because no key was on hand.
   score lower and generate fewer tokens; neither side of that trade is in
   the model yet.
 - It moves. Seven AA-scored models released between April and August 2026
-  span 45 to 86 points on 2.1 and 0 to 42 on 4.0; the two newest lead 2.1 but
+  span 51 to 86 points on 2.1 and 0 to 42 on 4.0; the two newest lead 2.1 but
   on 4.0 they trail GLM-5.3, released eight days earlier. The benchmark itself
   moves too: AA regraded every 4.0 run under 4.1's verifiers in December 2026,
   which moved five of this study's models by two or three runs of 198. Re-read the
@@ -159,11 +159,11 @@ difference is not noise:
 
 | | 2.1 | 4.0 | 4.1 |
 |---|---|---|---|
-| spread over the study models with a run (nine on 2.1, eleven on 4.0, twelve on 4.1) | 45.7 pts (44.9–90.6) | 67.2 pts (0.0–67.2) | 68.2 pts (0.0–68.2) |
+| spread over the study models with a run (eight on 2.1, ten on 4.0, eleven on 4.1) | 40.0 pts (50.6–90.6) | 67.2 pts (0.0–67.2) | 68.2 pts (0.0–68.2) |
 | spread over the **top four** | 6.7 pts (83.9–90.6) | 40.4 pts (26.8–67.2) | 39.9 pts (28.3–68.2) |
 | best AA-measured model | Qwen3.8-Flash-Next 86.1 | Kimi-K3.1-Pro 67.2 | Kimi-K3.1-Pro 68.2 |
 | GLM-5.3 vs Qwen3.8-Flash-Next | −2.2 | **+16.7** | **+16.7** |
-| models scoring 0 | none | two | two |
+| models scoring 0 | none | one | one |
 
 On 2.1 the four strongest models are inside 7 points, which is roughly the
 spread one scaffold change produces on the same model (§ 1) — the version

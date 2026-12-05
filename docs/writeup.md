@@ -1,3 +1,5 @@
+Qwen3.6-35B-A3B left the tool on 2026-12-05 (Qwen4-35B-A3B replaces it); this write-up and its figures are as of the study, made by scripts/scenarios.py at commit e8ba0be.
+
 # Qwen 3.6 prompt caching and parallelism experiments
 
 > The projections below are extended to 2×H200, the 35B-A3B MoE model, subagent

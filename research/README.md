@@ -11,7 +11,7 @@ data file rather than restating it elsewhere.
 | note | owns |
 |---|---|
 | [model_qwen38_27b.md](model_qwen38_27b.md) | `MODELS["27B"]`, the calibrated baseline |
-| [model_35ba3b.md](model_35ba3b.md) | `MODELS["35BA3B"]` |
+| [model_35ba3b.md](model_35ba3b.md) | `MODELS["35BA3B"]` (retired from the catalogue 2026-12-05; Qwen4-35B-A3B replaces it) |
 | [model_mistral_medium35.md](model_mistral_medium35.md) | `MODELS["MM35"]` |
 | [model_glm52.md](model_glm52.md), [model_glm53.md](model_glm53.md) | `MODELS["GLM52"]` (GLM-5.3; the derivation is in the GLM-5.2 note, the 5.3 note checks it still holds) |
 | [model_glm53flash.md](model_glm53flash.md) | `MODELS["GLM53F"]` |
