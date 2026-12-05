@@ -17,7 +17,7 @@ const CATALOG_MODELS = Object.fromEntries(Object.entries(CATALOG.models)
 // benchmark the catalogue leaves out is null (no run)
 const CATALOG_QUALITY = Object.fromEntries(Object.entries(CATALOG.models)
   .map(([k, { quality = {} }]) => [k, { ...quality,
-    ...Object.fromEntries(["tb21", "tb40"].map(b => [b,
+    ...Object.fromEntries(["tb21", "tb40", "tb41"].map(b => [b,
       quality[b] === undefined ? null
       : Array.isArray(quality[b]) ? quality[b][0] / quality[b][1] : quality[b]])) }]));
 
@@ -59,34 +59,40 @@ export const CONFIG = {
 
   // ---- QUALITY ----
   // Coding-agent scores per model, so the frontier ranks on what a
-  // configuration delivers and not only on what it costs. TWO Terminal-Bench
-  // versions, both pass@1 as MEASURED BY ARTIFICIAL ANALYSIS (one lab, one
+  // configuration delivers and not only on what it costs. THREE Terminal-Bench
+  // versions, all pass@1 as MEASURED BY ARTIFICIAL ANALYSIS (one lab, one
   // harness per version) — vendor cards quote other harnesses and other
   // versions and are not comparable, so they are deliberately not used, with
   // ONE exception by owner decision (2026-09-10): DSV41F carries its vendor
   // card's 2.1 figure because AA has no 2.1 run of it (its card's 4.0 figure
   // gave way to AA's run on 2026-11-04). That one is a percentage, not a run
   // count; `source[bench]` names it. A model AA has not run on a version
-  // carries null there (ML4 on 2.1). Reasoning variant at
+  // carries null there (ML4 on 2.1, Q4A3B on 2.1 and 4.0). Reasoning variant at
   // the effort AA ran for its index. The FP16-KV / NVFP4 arms inherit the base
   // score: the quantisation loss is unmeasured, and a per-arm guess would rank
   // the frontier on the guess. Ledger and protocol: research/terminal_bench.md.
   //
-  // 2.1 is AA's LEGACY agentic-coding eval and 4.0 the one in the
-  // Intelligence Index (since v4.3; v5.0.1 on 2026-11-04); they disagree about
-  // the top of this frontier.
-  // Among the AA-MEASURED eight, 2.1 ranks Q38FN first and GLM52 third while
-  // 4.0 reverses them: GLM52 leads Q38FN by 16.7 points there and trails it
-  // by 2.2 on 2.1. (DSV41F's vendor 2.1 figure tops 2.1 outright, but it is
+  // 2.1 is AA's LEGACY agentic-coding eval; 4.0 was the one in the
+  // Intelligence Index from v4.3 to v5.0.1, and 4.1 replaced it in v5.0.2
+  // (2026-12): the same 66 tasks and harness with fixed verifiers, and AA
+  // regraded its saved 4.0 runs rather than running them again. 2.1 and 4.x
+  // disagree about the top of this frontier: among the AA-measured models
+  // with both, 2.1 ranks Q38FN first and GLM52 third while 4.0 and 4.1
+  // reverse them (GLM52 leads Q38FN by 16.7 points on 4.0 and trails it by
+  // 2.2 on 2.1). (DSV41F's vendor 2.1 figure tops 2.1 outright, but it is
   // not measured like the others — § source.) That is why the explorer offers
-  // both rather than picking one. Read 2026-09-10, re-read 2026-11-04.
+  // every version rather than picking one. Read 2026-09-10, re-read
+  // 2026-11-04; 4.1 read 2026-12-04.
   BENCHES: {
     tb21: { label: "TB 2.1", name: "Terminal-Bench 2.1", runs: 267,
             harness: "Terminus 2", protocol: "89 tasks × 3 repeats, Terminus 2",
             status: "AA legacy eval" },
     tb40: { label: "TB 4.0", name: "Terminal-Bench 4.0", runs: 198,
             harness: "mini-SWE-agent v2.4.6", protocol: "66 tasks × 3 repeats, mini-SWE-agent v2.4.6",
-            status: "AA Intelligence Index v5" },
+            status: "AA Intelligence Index v4.3 to v5.0.1" },
+    tb41: { label: "TB 4.1", name: "Terminal-Bench 4.1", runs: 198,
+            harness: "mini-SWE-agent", protocol: "4.0's 66 tasks × 3 repeats with fixed verifiers, mini-SWE-agent",
+            status: "AA Intelligence Index v5.0.2" },
   },
   QUALITY: CATALOG_QUALITY,
 

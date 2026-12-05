@@ -82,13 +82,14 @@ export const state = {
   // Not part of any compute signature — toggling re-renders from cached rows.
   showCeil: false,
   // UI-only: which Terminal-Bench version is chart H's x-axis (CONFIG.BENCHES
-  // key). The table prints BOTH columns whichever way this sits, so the toggle
-  // only moves the axis, the staircase and the emphasis. Default 4.0 (owner
-  // decision 2026-11-04): the version every model in the study has an
-  // Artificial Analysis run on, since AA stopped running its legacy 2.1 on new
-  // models (Mistral-Large-4 has none). Not a compute input — re-renders from
+  // key). The table prints the other versions on request, so the toggle only
+  // moves the axis, the staircase and the emphasis. Default: the version every
+  // model in the study has an Artificial Analysis run on (owner rule,
+  // 2026-11-04). That was 4.0 until Qwen4-35B-A3B, which AA ran on 4.1 only,
+  // and 4.1 is also the version AA's Intelligence Index carries since v5.0.2.
+  // Share links that name tb40 keep it. Not a compute input — re-renders from
   // cached rows.
-  bench: "tb40",
+  bench: "tb41",
   // electricity price and facility PUE the cost card multiplies by — pricing
   // constants, so deliberately NOT in samplingSig (they move no sampled draw).
   // Defaults: Eurostat EU non-household average and the Uptime-survey colo

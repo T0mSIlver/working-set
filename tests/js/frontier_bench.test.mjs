@@ -4,13 +4,13 @@
    invisible until someone reads chart H:
 
    1. A MEASURED zero is a score. Two models score 0/198 on Terminal-Bench
-      4.0, and every truthiness test on a score (`q ? … : '—'`,
+      4.0 and 4.1, and every truthiness test on a score (`q ? … : '—'`,
       `if (!q) continue`) silently turns that into "no run" — the dot
       vanishes from the chart and the table prints an em dash. frontierScore
       must return 0, not NaN, and only a null/absent entry may give NaN.
 
    2. Every figure is a run count over its version's denominator (267 on
-      2.1 = 89 tasks x 3 repeats, 198 on 4.0 = 66 x 3). A percentage typed
+      2.1 = 89 tasks x 3 repeats, 198 on 4.0 and 4.1 = 66 x 3). A percentage typed
       in by hand — 0.842 for GLM-5.3-Flash's 225/267 — is off by a tenth of
       a point and cannot be traced back to a run count. The only entries
       exempt are the vendor-card ones, which carry a `source` string.
@@ -62,18 +62,18 @@ test('AA scores are exact run counts over their version denominator', () => {
    digit, not a formula. Going red after a ledger update is the intended
    signal: re-read the note, then update this table. */
 const LEDGER = {
-  "27B":    { tb21: 213, tb40:  11 },
-  "35BA3B": { tb21: 120, tb40:   0 },
-  "MM35":   { tb21: 135, tb40:   0 },
-  "GLM52":  { tb21: 224, tb40:  83 },
-  "DSV4F":  { tb21: 210, tb40:  24 },
-  "DSV4FV": { tb21: 198, tb40:  24 },
-  "DSV41F": { tb21: 0.906, tb40:  53, vendor: ["tb21"] },
-  "Q38FN":  { tb21: 230, tb40:  50 },
-  "GLM53F": { tb21: 225, tb40:  65 },
-  "ML4":    { tb21: null, tb40:  49 },
-  "K31P":   { tb21: null, tb40: 133 },
-  "Q4A3B":  { tb21: null, tb40: null },
+  "27B":    { tb21: 213, tb40:  11, tb41:  11 },
+  "35BA3B": { tb21: 120, tb40:   0, tb41:   0 },
+  "MM35":   { tb21: 135, tb40:   0, tb41:   0 },
+  "GLM52":  { tb21: 224, tb40:  83, tb41:  81 },
+  "DSV4F":  { tb21: 210, tb40:  24, tb41:  24 },
+  "DSV4FV": { tb21: 198, tb40:  24, tb41:  22 },
+  "DSV41F": { tb21: 0.906, tb40:  53, tb41:  56, vendor: ["tb21"] },
+  "Q38FN":  { tb21: 230, tb40:  50, tb41:  48 },
+  "GLM53F": { tb21: 225, tb40:  65, tb41:  65 },
+  "ML4":    { tb21: null, tb40:  49, tb41:  49 },
+  "K31P":   { tb21: null, tb40: 133, tb41: 135 },
+  "Q4A3B":  { tb21: null, tb40: null, tb41:  42 },
 };
 
 test('CONFIG.QUALITY is the ledger in research/terminal_bench.md', () => {
@@ -96,7 +96,7 @@ test('a measured zero is a score, an absent one is not', () => {
   // null would otherwise just shrink the set this test walks
   const zeroes = Object.entries(LEDGER).flatMap(([mk, row]) =>
     BENCH_KEYS.filter(b => !(row.vendor || []).includes(b) && row[b] === 0).map(b => [mk, b]));
-  assert.equal(zeroes.length, 2, 'the ledger pins two measured zeroes on 4.0');
+  assert.equal(zeroes.length, 4, 'the ledger pins two measured zeroes on each of 4.0 and 4.1');
   const was = state.bench;
   try {
     for (const [mk, b] of zeroes){

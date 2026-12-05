@@ -25,7 +25,8 @@ def test_a_misspelt_field_is_refused():
 
 
 @pytest.mark.parametrize("bad", [[], [6_699], [6_699, 0], [6_699, None], [6_699, 11_796_480, 1],
-                                 [6_699, float("inf")], [-(10**400), 11_796_480]])
+                                 [6_699, float("inf")], [-(10**400), 11_796_480],
+                                 [10**400, 11_796_480], [6_699, 10**400]])
 def test_a_cache_arm_row_needs_both_byte_counts(bad):
     # a short or empty kv_nvfp4 would otherwise reach the explorer, whose
     # gates read any array as "this model has the arm" and price NaN

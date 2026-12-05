@@ -203,7 +203,8 @@ image `vllm/vllm-openai:qwen4`. One GPU: H200 or datacenter Blackwell.
    priced.
 7. **Quality.** Artificial Analysis ran Terminal-Bench **4.1** only (42/198
    = 21.2%, xhigh, read 2026-12-04; the card cites the same figure). The
-   study carries 2.1 and 4.0, so the model has no point on chart H.
+   model sits on chart H's 4.1 axis, the default since it joined, and is
+   absent from the 2.1 and 4.0 axes (`terminal_bench.md` § 4).
 
 ## Sources
 

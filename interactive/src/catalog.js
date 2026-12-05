@@ -156,6 +156,10 @@ export const CATALOG = {
      11,
      198
     ],
+    "tb41": [
+     11,
+     198
+    ],
     "aa": "qwen3-8-27b"
    },
    "provenance": {
@@ -243,6 +247,10 @@ export const CATALOG = {
      267
     ],
     "tb40": [
+     0,
+     198
+    ],
+    "tb41": [
      0,
      198
     ],
@@ -338,6 +346,10 @@ export const CATALOG = {
      267
     ],
     "tb40": [
+     0,
+     198
+    ],
+    "tb41": [
      0,
      198
     ],
@@ -439,6 +451,10 @@ export const CATALOG = {
     ],
     "tb40": [
      83,
+     198
+    ],
+    "tb41": [
+     81,
      198
     ],
     "aa": "glm-5-3"
@@ -549,6 +565,10 @@ export const CATALOG = {
      24,
      198
     ],
+    "tb41": [
+     24,
+     198
+    ],
     "aa": "deepseek-v4-flash"
    },
    "provenance": {
@@ -647,6 +667,10 @@ export const CATALOG = {
      24,
      198
     ],
+    "tb41": [
+     22,
+     198
+    ],
     "aa": "deepseek-v4-flash-vision"
    },
    "provenance": {
@@ -690,7 +714,7 @@ export const CATALOG = {
    },
    "explorer": {
     "short": "DSv4-Flash-Vision",
-    "tip": "DeepSeek-V4-Flash-Vision-Exp — DeepSeek-V4-Flash-0731's text backbone plus a 0.47B vision tower (32-layer ViT + aligner), continued-trained for multimodal agents. The text config and cache code are 0731's unchanged, so every cache, decode and prefill constant is too (3.4 KiB/token + 14.9 MiB/session); only the resident weights grow, by 0.93 GB. Fits from 2×H200 / 1×B300. No official NVFP4 checkpoint. Priced on the text workload only: image encoding and image tokens are not modelled. Terminal-Bench 74.2% on 2.1 and 12.1% on 4.0 (AA, max effort) — below 0731 on 2.1 although DeepSeek's card has it above (83.9 vs 82.7). 1M native context.",
+    "tip": "DeepSeek-V4-Flash-Vision-Exp — DeepSeek-V4-Flash-0731's text backbone plus a 0.47B vision tower (32-layer ViT + aligner), continued-trained for multimodal agents. The text config and cache code are 0731's unchanged, so every cache, decode and prefill constant is too (3.4 KiB/token + 14.9 MiB/session); only the resident weights grow, by 0.93 GB. Fits from 2×H200 / 1×B300. No official NVFP4 checkpoint. Priced on the text workload only: image encoding and image tokens are not modelled. Terminal-Bench 74.2% on 2.1, 12.1% on 4.0 and 11.1% on 4.1 (AA, max effort) — below 0731 on 2.1 although DeepSeek's card has it above (83.9 vs 82.7). 1M native context.",
     "kv_tip": "DeepSeek-V4-Flash-Vision-Exp: vLLM's V4 path asserts a quantized (FP8) main KV cache and SGLang's BF16 KV-decode is unfinished — FP16 KV is not servable, so the toggle is disabled.",
     "state_tip": "DeepSeek-V4-Flash-Vision-Exp pays a fixed {state_mib} MiB/session (fp8/bf16 windows + fp32 compressor state), but its precision is set by the serving stack — no bf16/fp32 knob to turn, so the control is disabled.",
     "speculative_config": "{\"method\":\"dspark\",\"num_speculative_tokens\":3,\"draft_sample_method\":\"probabilistic\",\"enable_adaptive_verification\":true}",
@@ -750,6 +774,10 @@ export const CATALOG = {
      53,
      198
     ],
+    "tb41": [
+     56,
+     198
+    ],
     "aa": "deepseek-v4-1-flash",
     "source": {
      "tb21": "vendor card (DeepSeek Harness Minimal mode, max reasoning effort, 1M context) — Artificial Analysis has no 2.1 run (read 2026-11-04)"
@@ -797,12 +825,12 @@ export const CATALOG = {
     },
     "quality": {
      "kind": "vendor",
-     "note": "Terminal-Bench 2.1 from DeepSeek's model card; 4.0 from Artificial Analysis"
+     "note": "Terminal-Bench 2.1 from DeepSeek's model card; 4.0 and 4.1 from Artificial Analysis"
     }
    },
    "explorer": {
     "short": "DSv4.1-Flash",
-    "tip": "DeepSeek-V4.1-Flash — 552B backbone + 196B Engram tables, 8B active in prefill / 16B in decode (Causal Encoder-Decoder: prefill runs the 20 encoder layers only). CSA2 shares four compressed caches across the 40 layers: 1,460 B/token stored under vLLM's fp8 cache (890 B in the model's own FP4 layout) — 2.4× below V4-Flash-0731, ~27× below V3-class MLA — plus a fixed 2.8 MiB/session. The study's KV-lightest model by far. vLLM keeps the 203 GB Engram tables in host memory, so 307.5 GB stays on the GPUs — 4×H200 (3 by arithmetic) / 2×B300; with the tables in GPU memory, 510 GB — 8×H200 (5 by arithmetic). Native MXFP4 experts (384, 6 routed: kink n = 64); NVIDIA's NVFP4 repack is 3% heavier. 1M native context. Terminal-Bench 4.0: 26.8% (AA, max effort, read 2026-11-04), below the card's own 31.2. Terminal-Bench 2.1: 90.6% is the vendor card's run (DeepSeek Harness Minimal, max effort) — the only non-Artificial-Analysis score on the frontier, because AA has no 2.1 run of this model. Expect AA to land lower, as it does for every other card on 2.1.",
+    "tip": "DeepSeek-V4.1-Flash — 552B backbone + 196B Engram tables, 8B active in prefill / 16B in decode (Causal Encoder-Decoder: prefill runs the 20 encoder layers only). CSA2 shares four compressed caches across the 40 layers: 1,460 B/token stored under vLLM's fp8 cache (890 B in the model's own FP4 layout) — 2.4× below V4-Flash-0731, ~27× below V3-class MLA — plus a fixed 2.8 MiB/session. The study's KV-lightest model by far. vLLM keeps the 203 GB Engram tables in host memory, so 307.5 GB stays on the GPUs — 4×H200 (3 by arithmetic) / 2×B300; with the tables in GPU memory, 510 GB — 8×H200 (5 by arithmetic). Native MXFP4 experts (384, 6 routed: kink n = 64); NVIDIA's NVFP4 repack is 3% heavier. 1M native context. Terminal-Bench 4.0: 26.8% (AA, max effort, read 2026-11-04), below the card's own 31.2; 4.1: 28.3% (AA). Terminal-Bench 2.1: 90.6% is the vendor card's run (DeepSeek Harness Minimal, max effort) — the only non-Artificial-Analysis score on the frontier, because AA has no 2.1 run of this model. Expect AA to land lower, as it does for every other card on 2.1.",
     "kv_tip": "DeepSeek-V4.1-Flash: the main KV cache is FP4 by training (E2M1 + one E4M3 scale per 16 channels), but vLLM's --kv-cache-dtype fp8 stores the latent in FP8 (516 B per entry against 288), keeping the FP4 indexer keys and the FP8 windows: 1,460 B/token, matched to a B300 startup log within 0.3%. That is what the FP8 arm prices. No serving stack offers a BF16 main KV, so the toggle is disabled.",
     "state_tip": "DeepSeek-V4.1-Flash pays a fixed {state_mib} MiB/session (fp8 windows + fp32 compressor state), but its precision is set by the serving stack — no bf16/fp32 knob to turn, so the control is disabled.",
     "speculative_config": "{\"method\":\"dspark\",\"num_speculative_tokens\":5,\"draft_sample_method\":\"probabilistic\",\"rejection_sample_method\":\"block\",\"enable_adaptive_verification\":true}"
@@ -852,6 +880,10 @@ export const CATALOG = {
     ],
     "tb40": [
      50,
+     198
+    ],
+    "tb41": [
+     48,
      198
     ],
     "aa": "qwen3-8-flash-next"
@@ -979,6 +1011,10 @@ export const CATALOG = {
      65,
      198
     ],
+    "tb41": [
+     65,
+     198
+    ],
     "aa": "glm-5-3-flash"
    },
    "provenance": {
@@ -1093,6 +1129,10 @@ export const CATALOG = {
      49,
      198
     ],
+    "tb41": [
+     49,
+     198
+    ],
     "aa": "mistral-large-4"
    },
    "provenance": {
@@ -1142,7 +1182,7 @@ export const CATALOG = {
    },
    "explorer": {
     "short": "Mistral-Large-4",
-    "tip": "Mistral-Large-4 — 1.05T-A49B MoE (52B active with embeddings and lm_head), 72 layers of MLA + DSA as GLM-5.3, plus two cache savings: 9 late NoPE layers attend to layer 35's latents and store none, and 28 layers reuse the top-k of the indexer before them. 46.0 KiB/token stored in vLLM's 656-B fp8_ds_mla rows, 3% below GLM-5.3 on B300, plus 3.8 MiB/session for the DSpark drafter's windows; decode reads top-2048 latents on all 72 layers and 44 indexer scans. 128 experts / 4 routed (kink n = 32), 32.2 GB of routed experts per token, the study's heaviest. The largest model here: 1,060.5 GB in FP8, so no 8×H200 node holds it (the vLLM recipe runs it on 2×8 H200, which this page does not price); 8×B300 in FP8, from 4×B300 with the official NVFP4 checkpoint (610.0 GB). Terminal-Bench 24.7% on 4.0 (AA, high effort); AA has no 2.1 run. 1M native context, 262k validated by the recipe. License: Mistral Ecosystem Open-Weight (MIT, plus a separate commercial licence for Model-as-a-Service operators).",
+    "tip": "Mistral-Large-4 — 1.05T-A49B MoE (52B active with embeddings and lm_head), 72 layers of MLA + DSA as GLM-5.3, plus two cache savings: 9 late NoPE layers attend to layer 35's latents and store none, and 28 layers reuse the top-k of the indexer before them. 46.0 KiB/token stored in vLLM's 656-B fp8_ds_mla rows, 3% below GLM-5.3 on B300, plus 3.8 MiB/session for the DSpark drafter's windows; decode reads top-2048 latents on all 72 layers and 44 indexer scans. 128 experts / 4 routed (kink n = 32), 32.2 GB of routed experts per token, the study's heaviest. The largest model here: 1,060.5 GB in FP8, so no 8×H200 node holds it (the vLLM recipe runs it on 2×8 H200, which this page does not price); 8×B300 in FP8, from 4×B300 with the official NVFP4 checkpoint (610.0 GB). Terminal-Bench 24.7% on 4.0 and 4.1 (AA, high effort); AA has no 2.1 run. 1M native context, 262k validated by the recipe. License: Mistral Ecosystem Open-Weight (MIT, plus a separate commercial licence for Model-as-a-Service operators).",
     "kv_tip": "Mistral-Large-4: every NVIDIA configuration Mistral and vLLM document runs the FP8 latent cache (fp8_ds_mla, which the NVFP4 card calls needed); the bfloat16 opt-out exists on ROCm only, so the FP16 toggle is disabled. Its rows are 656 B per latent on both parts: 512 fp8 values, 16 B of scales and 64 rope values kept BF16.",
     "state_tip": "Mistral-Large-4 keeps no recurrent state (MLA attention); the {state_mib} MiB/session it pays is its DSpark drafter's three 2,048-token latent windows, fp8 like the cache — no bf16/fp32 knob to turn, so the control is disabled.",
     "speculative_config": "{\"method\":\"dspark\",\"num_speculative_tokens\":3}",
@@ -1205,6 +1245,10 @@ export const CATALOG = {
      133,
      198
     ],
+    "tb41": [
+     135,
+     198
+    ],
     "aa": "kimi-k3-1-pro"
    },
    "provenance": {
@@ -1250,7 +1294,7 @@ export const CATALOG = {
    "explorer": {
     "short": "Kimi-K3.1-Pro",
     "weights": "MXFP4",
-    "tip": "Kimi-K3.1-Pro — 2.8T-A104B MoE: 69 KDA linear-attention layers and 24 gated DSA layers (MLA latents plus a top-2048 indexer), the routed experts in a 3,584-wide latent space (896 experts / 16 routed, kink n = 56). 19.4 KiB/token stored on B300 (24 latents of 576 B, 24 indexer keys, and the DSpark drafter's 5 dense latents) plus a 226 MiB bf16 KDA state per session, the study's heaviest. The checkpoint ships MXFP4 experts and BF16 everything else, so every step reads 111.5 GB of always-active weights (61 GB of it KDA projections) on top of 25.8 GB of experts per token. 1,566.6 GB resident with the drafter: no 8×H200 node holds it; 8×B300 at TP8, the vLLM recipe's single-node layout. No NVFP4 checkpoint. Terminal-Bench 67.2% on 4.0 (AA); AA has no 2.1 run. 1M native context. License: Kimi K3.1 Pro (MIT terms plus a separate agreement for Model-as-a-Service operators above $20M a year).",
+    "tip": "Kimi-K3.1-Pro — 2.8T-A104B MoE: 69 KDA linear-attention layers and 24 gated DSA layers (MLA latents plus a top-2048 indexer), the routed experts in a 3,584-wide latent space (896 experts / 16 routed, kink n = 56). 19.4 KiB/token stored on B300 (24 latents of 576 B, 24 indexer keys, and the DSpark drafter's 5 dense latents) plus a 226 MiB bf16 KDA state per session, the study's heaviest. The checkpoint ships MXFP4 experts and BF16 everything else, so every step reads 111.5 GB of always-active weights (61 GB of it KDA projections) on top of 25.8 GB of experts per token. 1,566.6 GB resident with the drafter: no 8×H200 node holds it; 8×B300 at TP8, the vLLM recipe's single-node layout. No NVFP4 checkpoint. Terminal-Bench 67.2% on 4.0 and 68.2% on 4.1 (AA); AA has no 2.1 run. 1M native context. License: Kimi K3.1 Pro (MIT terms plus a separate agreement for Model-as-a-Service operators above $20M a year).",
     "kv_tip": "Kimi-K3.1-Pro's FP8 cache row depends on the GPU, as GLM-5.3's: on B300 vLLM serves its DSA layers through FlashInfer as plain fp8_e4m3, 576 B per latent; off Blackwell it picks fp8_ds_mla, 656 B. The indexer keys stay fp8 (132 B) in every arm. FP16 is BF16 KV, which vLLM accepts when asked for (auto becomes fp8 on Blackwell) but the recipe does not document: double the latent rows and doubled top-k reads.",
     "speculative_config": "{\"model\":\"Inferact/Kimi-K3.1-Pro-DSpark-preview\",\"num_speculative_tokens\":5,\"method\":\"dspark\",\"draft_sample_method\":\"probabilistic\"}",
     "spec_with_dcp": true,
@@ -1314,6 +1358,10 @@ export const CATALOG = {
     16
    ],
    "quality": {
+    "tb41": [
+     42,
+     198
+    ],
     "aa": "qwen4-35b-a3b"
    },
    "provenance": {
@@ -1358,12 +1406,12 @@ export const CATALOG = {
     },
     "quality": {
      "kind": "measured",
-     "note": "Artificial Analysis ran Terminal-Bench 4.1 only, which the study does not carry yet"
+     "note": "Artificial Analysis's Terminal-Bench runs; 4.1 only"
     }
    },
    "explorer": {
     "short": "Q4-35B-A3B",
-    "tip": "Qwen4-35B-A3B — MoE, ~3B active (+20.5 GB FP8 n-gram table in host memory): 40 layers (30 DeltaNet + 10 QSA sparse attention) → 11.4 KiB/token stored with the MTP layer, decode reads the top 2,048 tokens + an indexer scan; 256 experts / 8 routed (kink at n = 32) and a 31.9 MiB bf16 state per session. 39.7 GB on the GPUs: fits one H200, the vLLM recipe's TP1. Everything but the experts stays BF16, so each step reads 4.63 GB before any expert. vLLM's recipe runs an NVFP4 KV cache (trained for it): the KV dtype control's NVFP4 arm, 6.5 KiB/token, 1.74x below FP8. NVFP4 weights: RadixArk's ModelOpt checkpoint, routed experts only. No Terminal-Bench 2.1 or 4.0 run at AA (4.1: 21.2%). Multimodal: the 0.89 GB vision tower stays resident; priced on text only. 1M native context.",
+    "tip": "Qwen4-35B-A3B — MoE, ~3B active (+20.5 GB FP8 n-gram table in host memory): 40 layers (30 DeltaNet + 10 QSA sparse attention) → 11.4 KiB/token stored with the MTP layer, decode reads the top 2,048 tokens + an indexer scan; 256 experts / 8 routed (kink at n = 32) and a 31.9 MiB bf16 state per session. 39.7 GB on the GPUs: fits one H200, the vLLM recipe's TP1. Everything but the experts stays BF16, so each step reads 4.63 GB before any expert. vLLM's recipe runs an NVFP4 KV cache (trained for it): the KV dtype control's NVFP4 arm, 6.5 KiB/token, 1.74x below FP8. NVFP4 weights: RadixArk's ModelOpt checkpoint, routed experts only. Terminal-Bench 21.2% on 4.1 (AA, xhigh); AA has no 2.1 or 4.0 run. Multimodal: the 0.89 GB vision tower stays resident; priced on text only. 1M native context.",
     "speculative_config": "{\"method\":\"mtp\",\"num_speculative_tokens\":3,\"index_share_for_mtp_iteration\":true}",
     "kv_tip": "Qwen4-35B-A3B is trained for an NVFP4 KV cache and vLLM's recipe serves it that way (--kv-cache-dtype nvfp4, on H200 and Blackwell): NVFP4 stores the attention K/V at 0.5625 B a value, 6,699 B/token with the FP8 indexer keys, 1.74x below the FP8 row (11,627 B) and 3.5x below FP16; the top-2048 decode reads shrink the same way. FP8 stays the default, comparable with every other model. Weights and the DeltaNet state are unaffected.",
     "recipe": [
