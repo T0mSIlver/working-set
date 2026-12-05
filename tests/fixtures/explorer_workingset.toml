@@ -1,13 +1,13 @@
 # workingset.toml — the configuration on screen in the interactive explorer.
-# Qwen3.6-35B-A3B · 2×H200 data-par · max_num_batched_tokens 32768 · generated 2026-09-26
-# reproduce this page: https://workingset.tomvaucourt.com/#model=35BA3B&ngpu=2&ram=512&users=200&ttft_pct=mean
+# Qwen4-35B-A3B · 2×H200 data-par · max_num_batched_tokens 32768 · generated 2026-12-05
+# reproduce this page: https://workingset.tomvaucourt.com/#model=Q4A3B&ngpu=2&ram=512&users=200&ttft_pct=mean
 # DP2: every figure is PER REPLICA GROUP — point base_url at ONE group.
 # No predictions live here: `ws predict workingset.toml` computes them.
 
 schema_version = 1
 
 [deployment]
-model = "35BA3B"
+model = "Q4A3B"
 gpu = "H200"
 tensor_parallel = 1
 replicas = 2
@@ -44,11 +44,11 @@ ttft_statistic = "miss_mean"
 
 [endpoint]
 base_url = "http://localhost:8000/v1"
-model = "<your served model id — a Qwen3.6-35B-A3B FP8 checkpoint>"
+model = "<your served model id — a Qwen4-35B-A3B FP8 checkpoint>"
 api_key_env = "VLLM_API_KEY"
 
 [calibration]
 mfu = 0.45
 eta = 0.29
 acceptance = 0.971
-spec_tokens = 2
+spec_tokens = 3

@@ -20,27 +20,23 @@ export function unitChecks(){
   console.assert(approx(ACT_RESERVE/GIB, 17.98, 0.01), "ACT_RESERVE ~ 17.98 GiB, got "+(ACT_RESERVE/GIB).toFixed(3));
   const p1  = kv_pool_tokens(CONFIG.MODELS["27B"],    CONFIG.TOPOLOGIES["1xH200"]);
   const p2  = kv_pool_tokens(CONFIG.MODELS["27B"],    CONFIG.TOPOLOGIES["2xH200-TP2"]);
-  const p3  = kv_pool_tokens(CONFIG.MODELS["35BA3B"], CONFIG.TOPOLOGIES["1xH200"]);
+  const p3  = kv_pool_tokens(CONFIG.MODELS["Q4A3B"], CONFIG.TOPOLOGIES["1xH200"]);
   console.assert(approx(p1, 2.770e6, 0.001), "27B/1xH200 pool ~2.770e6, got "+p1.toExponential(4));
   console.assert(approx(p2, 6.484e6, 0.001), "27B/TP2 pool ~6.484e6, got "+p2.toExponential(4));
-  console.assert(approx(p3, 8.417e6, 0.001), "35BA3B/1xH200 pool ~8.417e6, got "+p3.toExponential(4));
+  console.assert(approx(p3, 7.054e6, 0.001), "Q4A3B/1xH200 pool ~7.054e6, got "+p3.toExponential(4));
   // measured cross-check: 27B + FP16 KV + TP2 reported 3,233,564 tokens (vLLM startup log)
   const m27fp16 = { ...CONFIG.MODELS["27B"], kv_bpt: CONFIG.MODELS["27B"].kv_bpt*2 };
   const pMeas = kv_pool_tokens(m27fp16, CONFIG.TOPOLOGIES["2xH200-TP2"]);
   console.assert(approx(pMeas, 3233564, 0.01), "27B/TP2/FP16 pool should match measured 3,233,564, got "+pMeas.toExponential(4));
-  // published-config identities (mirror scenario_model.py _selfcheck)
-  const m35 = CONFIG.MODELS["35BA3B"];
-  console.assert(m35.kv_bpt === 10*2*256*2*1, "35BA3B kv_bpt = 10 KiB/token");
-  console.assert(m35.w_route_pertok === 8*(3*2048*512)*40, "8 routed experts x 40 layers");
-  console.assert(m35.w_route_total === 256*(3*2048*512)*40, "256 experts total");
-  console.assert(approx(m35.w_route_total/m35.w_route_pertok, 32, 1e-9), "linear saturation at n=32");
-  const active = m35.w_decode_shared + m35.w_route_pertok;
-  console.assert(active > 2.8e9 && active < 3.1e9, "active bytes/token ~3B, got "+active.toExponential(3));
+  // the resident weights exceed the bytes one decode step can touch (mirrors _selfcheck)
+  const mq = CONFIG.MODELS["Q4A3B"];
+  console.assert(mq.w_resident > mq.w_route_total + mq.w_decode_shared,
+    "resident weights must exceed the bytes decode can touch in one step");
   // N-GPU topology helpers
   console.assert(Math.abs(tpEff(2)-CONFIG.TP_EFFICIENCY)<1e-12 && tpEff(1)===1, "tpEff anchors");
   console.assert(tpEff(8)<tpEff(4) && tpEff(4)<tpEff(2), "tpEff decreases per doubling");
-  const p4 = kv_pool_tokens(CONFIG.MODELS["35BA3B"], makeTopo("tp",4));
-  console.assert(p4 > 2*kv_pool_tokens(CONFIG.MODELS["35BA3B"], makeTopo("tp",2)),
+  const p4 = kv_pool_tokens(CONFIG.MODELS["Q4A3B"], makeTopo("tp",4));
+  console.assert(p4 > 2*kv_pool_tokens(CONFIG.MODELS["Q4A3B"], makeTopo("tp",2)),
     "TP4 pool must exceed 2x TP2 (weights amortized)");
   // ---- DP x TP grid: a replica is a GROUP, not a GPU (mirrors _selfcheck) ----
   const g24 = makeGrid(2,4,"B300");
@@ -48,11 +44,11 @@ export function unitChecks(){
     g24.gpu===CONFIG.GPUS["B300"], "makeGrid(2,4,B300) shape");
   console.assert(makeTopo("tp",4).tp===4 && makeTopo("tp",4).dp===1, "TP4 = edge (1,4)");
   console.assert(makeTopo("dp",4).dp===4 && makeTopo("dp",4).tp===1, "DP4 = edge (4,1)");
-  const m35g = CONFIG.MODELS["35BA3B"];
+  const mqg = CONFIG.MODELS["Q4A3B"];
   for (const tp of [1,2,4]){
-    const basePool = kv_pool_tokens(m35g, makeGrid(1,tp)), baseBw = effective_bw(makeGrid(1,tp));
+    const basePool = kv_pool_tokens(mqg, makeGrid(1,tp)), baseBw = effective_bw(makeGrid(1,tp));
     for (const dp of [1,3,8]){
-      console.assert(approx(kv_pool_tokens(m35g, makeGrid(dp,tp)), basePool, 1e-12),
+      console.assert(approx(kv_pool_tokens(mqg, makeGrid(dp,tp)), basePool, 1e-12),
         "per-group pool must be independent of dp");
       console.assert(effective_bw(makeGrid(dp,tp))===baseBw, "DP must not widen a group");
     }
@@ -123,7 +119,7 @@ export function unitChecks(){
   // every default ("dcp") topology at a TP the KV heads divide stores ONE
   // copy; "replicate" pays tp/kv_heads copies past the heads, and the
   // single-latent models pay it at every tp > 1
-  for (const [mk, heads] of [["27B",4],["35BA3B",2],["MM35",8],["GLM52",1],["DSV4F",1],["DSV4FV",1],["DSV41F",1],["Q38FN",2],["GLM53F",1],["ML4",1],["K31P",1],["Q4A3B",2]]){
+  for (const [mk, heads] of [["27B",4],["MM35",8],["GLM52",1],["DSV4F",1],["DSV4FV",1],["DSV41F",1],["Q38FN",2],["GLM53F",1],["ML4",1],["K31P",1],["Q4A3B",2]]){
     const m = CONFIG.MODELS[mk];
     console.assert(m.kv_heads === heads, mk+" kv_heads");
     for (const tp of [1,2,4,8]){
@@ -270,10 +266,11 @@ export function unitChecks(){
                  servableKv(CONFIG.MODELS["GLM53F"], "fp8", "B300") === "fp8" &&
                  servableKv(CONFIG.MODELS["Q38FN"], "fp8", "H200") === "fp8",
     "servableKv: GLM53F fp8->fp16 on Hopper only; other models untouched");
-  // NVFP4 swap identities (mirror _selfcheck): checkpoint shrinks, but the
-  // BF16-kept blocks make the SHARED per-step read heavier on the MoE models
-  console.assert(m35.nvfp4_w[0] < m35.w_resident && m35.nvfp4_w[1] > m35.w_decode_shared,
-    "35B NVFP4: smaller resident, heavier shared read");
+  // NVFP4 swap identities (mirror _selfcheck): checkpoint shrinks; Qwen4-35B-A3B's
+  // recipe quantizes the experts only, so its shared per-step read is unchanged,
+  // while GLM's BF16-kept blocks make it heavier
+  console.assert(mq.nvfp4_w[0] < mq.w_resident && mq.nvfp4_w[1] === mq.w_decode_shared,
+    "Q4A3B NVFP4: smaller resident, same shared read (experts-only recipe)");
   console.assert(glm.nvfp4_w[0] < glm.w_resident && glm.nvfp4_w[1] > glm.w_decode_shared,
     "GLM NVFP4: smaller resident, heavier shared read");
   // sparse-decode pricing identities (research/model_glm52.md #3)
@@ -398,8 +395,8 @@ export function unitChecks(){
   const q4 = CONFIG.MODELS["Q4A3B"];
   console.assert(q4.kv_bpt === 11*2*256*2 + 11*132/4 && q4.kv_index_bpt === 11*132/4,
     "Q4A3B kv_bpt = 10 QSA layers + the MTP layer's KV + ratio-4 compressed indexer keys");
-  console.assert(q4.deltanet_state === CONFIG.MODELS["35BA3B"].deltanet_state,
-    "Q4A3B per-session state = the 35B-A3B's (same DeltaNet widths)");
+  console.assert(q4.deltanet_state === 30*(32*128*128*2 + 8192*4*2),
+    "Q4A3B per-session state = 30 DeltaNet layers x (bf16 state + conv)");
   console.assert(q4.w_route_pertok === 8*3146496*40 && q4.w_route_total === 256*3146496*40,
     "Q4A3B expert bytes (FP8 + f32 block scales); kink at n = 256/8 = 32");
   console.assert(q4.kv_decode_bpt === 10*128/4 && q4.kv_decode_const === 10*2048*1024 &&
@@ -416,12 +413,12 @@ export function unitChecks(){
                  q4n.kv_dtype === "nvfp4" && withGpu(q4n, "H200") === q4n,
     "Q4A3B NVFP4 KV: K/V at 0.5625 B a value, the fp8 indexer unchanged, served on H200 too");
   console.assert(Object.keys(CONFIG.MODELS).filter(k => CONFIG.MODELS[k].kv_nvfp4).join() === "Q4A3B" &&
-                 servableKv(CONFIG.MODELS["35BA3B"], "nvfp4", "B300") === "fp8" &&
+                 servableKv(CONFIG.MODELS["27B"], "nvfp4", "B300") === "fp8" &&
                  servableKv(CONFIG.MODELS["GLM53F"], "nvfp4", "H200") === "fp16" &&
                  servableKv(q4, "nvfp4", "H200") === "nvfp4",
     "servableKv: NVFP4 KV only on Q4A3B; elsewhere the FP8 rule applies");
   let nvKvThrew = 0;
-  for (const f of [() => withKvDtype(CONFIG.MODELS["35BA3B"], "nvfp4"), () => withKvDtype(q4n, "nvfp4")])
+  for (const f of [() => withKvDtype(CONFIG.MODELS["27B"], "nvfp4"), () => withKvDtype(q4n, "nvfp4")])
     try { f(); } catch(e){ nvKvThrew++; }
   console.assert(nvKvThrew === 2, "withKvDtype nvfp4 throws without kv_nvfp4 and on a converted arm");
   // GLM-5.3-Flash identities (research/model_glm53flash.md; mirror _selfcheck)
@@ -499,7 +496,7 @@ export function unitChecks(){
   const t1H = CONFIG.TOPOLOGIES["1xH200"];
   console.assert(approx(prefillContextSeconds(CONFIG.MODELS["27B"], t1H, WARM_TURN_TOK, 0, 40141), 0.1464, 0.02),
     "27B/1xH200 warm hit (turn on 40.1k cached) ~146 ms");
-  console.assert(prefillSeconds(CONFIG.MODELS["35BA3B"], t1H, PREFILL_CHUNK) * 5
+  console.assert(prefillSeconds(CONFIG.MODELS["Q4A3B"], t1H, PREFILL_CHUNK) * 5
                  < prefillSeconds(CONFIG.MODELS["27B"], t1H, PREFILL_CHUNK),
     "the MoE must prefill a chunk >5x faster than the smaller dense 27B (active params)");
   // chunk-size behaviour: one isolated pass is superlinear in its size; the
@@ -519,7 +516,7 @@ export function unitChecks(){
                  === prefillContextSeconds(CONFIG.MODELS["27B"], t1H, 180000, PREFILL_CHUNK),
     "omitted chunk must default to the study's 32,768");
   // ---- MFU(chunk) model: anchor, monotonicity, and who pays most ----
-  for (const mk of ["27B","35BA3B"])
+  for (const mk of ["27B","Q4A3B"])
     console.assert(approx(mfuEff(CONFIG.MODELS[mk], t1H, PREFILL_CHUNK), PREFILL_MFU, 1e-9),
       `${mk}: effective MFU at the 32,768 anchor must be exactly the calibrated 0.45`);
   console.assert(mfuEff(CONFIG.MODELS["27B"], t1H, 2048)
@@ -527,7 +524,7 @@ export function unitChecks(){
               && mfuEff(CONFIG.MODELS["27B"], t1H, 8192)
                  < mfuEff(CONFIG.MODELS["27B"], t1H, 32768),
     "effective MFU must rise with chunk size (overhead amortises)");
-  console.assert(mfuEff(CONFIG.MODELS["35BA3B"], t1H, 2048)
+  console.assert(mfuEff(CONFIG.MODELS["Q4A3B"], t1H, 2048)
                  < mfuEff(CONFIG.MODELS["27B"], t1H, 2048),
     "the MoE must degrade harder at small chunks (little compute, full expert-bank stream)");
   console.assert(missContextSeconds(CONFIG.MODELS["27B"], t1H, 180000, 2048)
@@ -538,10 +535,10 @@ export function unitChecks(){
   console.assert(approx(missContextSeconds(CONFIG.MODELS["27B"], t1H, 180000, PREFILL_CHUNK),
                         prefillContextSeconds(CONFIG.MODELS["27B"], t1H, 180000, PREFILL_CHUNK), 0.01),
     "at the 32,768 default the dense miss cost must reproduce the flat-45% model within 1%");
-  console.assert(approx(missContextSeconds(CONFIG.MODELS["35BA3B"], t1H, 180000, PREFILL_CHUNK),
-                        prefillContextSeconds(CONFIG.MODELS["35BA3B"], t1H, 180000, PREFILL_CHUNK), 0.02),
+  console.assert(approx(missContextSeconds(CONFIG.MODELS["Q4A3B"], t1H, 180000, PREFILL_CHUNK),
+                        prefillContextSeconds(CONFIG.MODELS["Q4A3B"], t1H, 180000, PREFILL_CHUNK), 0.02),
     "…and the MoE within 2% (under: its later passes run at the higher solved ceiling)");
-  console.log("[unit checks] ACT_RESERVE=%s GiB | pools: 27B/1x=%s TP2=%s 35BA3B/1x=%s",
+  console.log("[unit checks] ACT_RESERVE=%s GiB | pools: 27B/1x=%s TP2=%s Q4A3B/1x=%s",
     (ACT_RESERVE/GIB).toFixed(2), p1.toExponential(3), p2.toExponential(3), p3.toExponential(3));
 }
 
@@ -571,7 +568,7 @@ export function prefillSampledChecks(){
   const tp2H = CONFIG.TOPOLOGIES["2xH200-TP2"];
   const sp1 = spikeMetrics(CONFIG.MODELS["27B"], t1H, wlRef, csRef, REF_REQ_RATE);
   const sp2 = spikeMetrics(CONFIG.MODELS["27B"], tp2H, wlRef, csRef, REF_REQ_RATE);
-  const spM = spikeMetrics(CONFIG.MODELS["35BA3B"], tp2H, wlRef, csRef, REF_REQ_RATE);
+  const spM = spikeMetrics(CONFIG.MODELS["Q4A3B"], tp2H, wlRef, csRef, REF_REQ_RATE);
   const spX = spikeMetrics(CONFIG.MODELS["MM35"], tp4H, wlRef, csRef, REF_REQ_RATE);
   console.assert(approx(sp2.rho, 0.205, 0.05), "27B/TP2 prefill duty ~20.5% at f=1%");
   // service time is far more variable than exponential (cv^2 = 1): it runs as
@@ -581,7 +578,7 @@ export function prefillSampledChecks(){
   console.assert(cv2/(eS*eS) - 1 > 3, "27B/TP2 service cv^2 ~5.5 (an M/M/1 would be 1)");
   console.assert(approx(sp2.bstar, 5.06, 0.08), "27B/TP2 B* ~5 simultaneous misses");
   console.assert(approx(sp1.bstar, 2.23, 0.08), "27B/1xH200 B* ~2 simultaneous misses");
-  console.assert(approx(spM.bstar, 36.4, 0.08), "35B-A3B/TP2 B* ~36 simultaneous misses");
+  console.assert(approx(spM.bstar, 33.65, 0.08), "Q4A3B/TP2 B* ~34 simultaneous misses");
   console.assert(spX.bstar < 1, "MM35/TP4 cannot absorb ONE simultaneous miss in 10 s");
   // the MoE gap COMPOUNDS: B* ratio must exceed the raw prefill-speed ratio
   console.assert(spM.bstar/sp2.bstar > sp2.mo.miss/spM.mo.miss,
@@ -608,7 +605,7 @@ export function prefillSampledChecks(){
     "headcount conversion must preserve defaults and divide total sessions across DP");
   // the algebraic heart of the section: the queue diverges before the server,
   // so the latency ceiling is ALWAYS strictly inside saturation
-  for (const [mk, tt] of [["27B", t1H], ["27B", tp2H], ["35BA3B", tp2H]]){
+  for (const [mk, tt] of [["27B", t1H], ["27B", tp2H], ["Q4A3B", tp2H]]){
     const mo = prefillServiceMoments(CONFIG.MODELS[mk], tt, wlRef, csRef);
     const lat = maxUsersLatency(mo, wlRef.invalidation, 10, 30);
     const sat = maxUsersSaturation(mo, wlRef.invalidation, 30);
