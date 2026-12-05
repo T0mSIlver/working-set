@@ -24,7 +24,7 @@ Not yet checked against any independent public measurement:
 - **Cache hit rate and warm capacity.** research/agentx_kv_hits.md compares the AgentX simulation with InferenceX's hit rates; the simulation takes minutes per seed and is not rerun here, and those rates are tagged `calibrate`.
 - **TTFT under load, queue wait, users per box.** No public measurement.
 - **Power and energy.** The constants are H100 proxies and B300 extrapolations (research/power.md); nothing measured on H200 or B300.
-- **Models with no independent row.** Mistral-Medium-3.5-128B (dense), GLM-5.3 (MoE 744B-A40B, MLA+DSA), DeepSeek-V4-Flash-0731 (MoE 284B-A13B, CSA), DeepSeek-V4-Flash-Vision-Exp (MoE 284B-A13B, CSA, vision), DeepSeek-V4.1-Flash (MoE 552B+196B Engram, CED+CSA2), Qwen3.8-Flash-Next (MoE 125B-A6B, QSA+n-gram), GLM-5.3-Flash (MoE 320B-A18B, KDA+NoPE-MLA).
+- **Models with no independent row.** Mistral-Medium-3.5-128B (dense), GLM-5.3 (MoE 744B-A40B, MLA+DSA), DeepSeek-V4-Flash-0731 (MoE 284B-A13B, CSA), DeepSeek-V4-Flash-Vision-Exp (MoE 284B-A13B, CSA, vision), DeepSeek-V4.1-Flash (MoE 552B+196B Engram, CED+CSA2), Qwen3.8-Flash-Next (MoE 125B-A6B, QSA+n-gram), GLM-5.3-Flash (MoE 320B-A18B, KDA+NoPE-MLA), Qwen4-35B-A3B (MoE, ~3B active, QSA+n-gram).
 
 ## KV pool
 
@@ -167,6 +167,6 @@ The 27B TP2 FP16 log reports 2 × 110.59 GiB of KV memory; its 3,233,564 tokens 
 
 ## Pinned to
 
-- workingset 0.4.4, catalogue `catalog.toml` sha256 `ac841430af92`.
+- workingset 0.4.4, catalogue `catalog.toml` sha256 `61de44e0ef6b`.
 - The model takes no engine version. Measured rows name their engine: the 27B rows ran vLLM on H200; the recipe rows are vLLM recipes dated as shown; InferenceX rows carry their image tag in `data/external/inferencex.json`.
 - Outside records: calculators 6, deployments 13, inferencex 278, mlperf-inference-v6.0 75, read 2026-11-04.

@@ -4101,7 +4101,7 @@ def _selfcheck():
     # copies past the heads, and the single-latent models pay it at every tp > 1
     for mk, heads in (("27B", 4), ("35BA3B", 2), ("MM35", 8), ("GLM52", 1),
                       ("DSV4F", 1), ("DSV4FV", 1), ("DSV41F", 1), ("Q38FN", 2),
-                      ("GLM53F", 1), ("ML4", 1), ("K31P", 1)):
+                      ("GLM53F", 1), ("ML4", 1), ("K31P", 1), ("Q4A3B", 2)):
         assert MODELS[mk].kv_heads == heads, mk
         for tp_ in (1, 2, 4, 8):
             assert kv_replication(MODELS[mk], topology_grid(1, tp_, "B300")) == (1.0, 1.0)
@@ -4185,6 +4185,25 @@ def _selfcheck():
     assert q38_16.kv_bpt == 2 * q38.kv_bpt
     assert q38_16.kv_decode_const == 2 * q38.kv_decode_const
     assert q38_16.kv_decode_bpt == q38.kv_decode_bpt
+
+    # Qwen4-35B-A3B identities (research/model_qwen4_35ba3b.md): Qwen3.8-
+    # Flash-Next's layout at the 35B-A3B's widths
+    q4 = MODELS["Q4A3B"]
+    assert q4.kv_bpt == 11 * 2 * 256 * 2 + 11 * 132 / 4         # 10 QSA + the MTP layer
+    assert q4.kv_index_bpt == 11 * 132 / 4
+    assert q4.deltanet_state == MODELS["35BA3B"].deltanet_state  # same DeltaNet widths
+    assert q4.w_route_pertok == 8 * 3_146_496 * 40              # FP8 experts + f32 block scales
+    assert q4.w_route_total == 256 * 3_146_496 * 40
+    assert abs(q4.w_route_total / q4.w_route_pertok - 32) < 1e-9
+    assert q4.kv_decode_bpt == 10 * 128 / 4
+    assert q4.kv_decode_const == 10 * 2_048 * 1_024
+    assert q4.w_decode_shared == 4_633_586_200                  # exact ledger sum (note #4)
+    assert q4.w_resident + q4.w_engram == 60_156_564_986        # the index's total_size
+    assert q4.w_engram == 20_480_458_754 and not q4.engram_in_hbm
+    q44 = with_weight_dtype(q4, "nvfp4")
+    assert q44.w_route_total == 256 * 1_769_496 * 40
+    assert q44.w_decode_shared == q4.w_decode_shared            # experts-only NVFP4
+    assert q4.state_fp32_ok and q4.kv_fp16_ok
 
     # GLM-5.3-Flash identities (research/model_glm53flash.md)
     g53 = MODELS["GLM53F"]

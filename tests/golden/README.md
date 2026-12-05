@@ -97,7 +97,7 @@ edited once, a dropped term, a different rounding convention.
 mulberry32 with Box-Muller normals. The two will never agree exactly, and the
 band has to say how close is close enough.
 
-The bands are measured, not guessed. `scripts/golden.py` runs the 29 states
+The bands are measured, not guessed. `scripts/golden.py` runs the 31 states
 named in `SPREAD_PROBE` at three seeds and two sampling scales, and records
 both the probe (each entry a deployment plus the knobs that differ from the
 defaults) and the p50 / p90 / max relative spread of every sampled quantity in
@@ -373,7 +373,11 @@ recipe's 8×B300 TP8 FP8 layout — on 2026-11-04, tightening a few bands by
 `ttft_hit_ps` pair onto the allowlist, and a 29th, K31P's — the vLLM recipe's
 8×B300 TP8 layout — on 2026-11-05, tightening three bands by up to 0.005 and
 pushing one edge-of-band pair each of `ttft_hit_ps`, `ttft_hit_fcfs` and
-`power_d_d` onto the allowlist), so adding a sweep axis or a
+`power_d_d` onto the allowlist, and a 30th and 31st, Q4A3B's — the vLLM
+recipe's 1×H200 TP1 FP8 layout and NVFP4 on DP2 of single B300s — on
+2026-12-04, moving 28 bands by up to 0.024, retiring one 35B-A3B
+`queue_wait_seconds` entry and pushing one Q4A3B
+`moments_miss_sq` / `queue_wait_seconds` pair onto the allowlist), so adding a sweep axis or a
 state key no longer changes which states derive every `mc` band. What the
 coverage rule guarantees is a floor, not a cross-product: every model and GPU
 appears at least once, and a new model is represented only by the entry

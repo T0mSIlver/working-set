@@ -823,6 +823,11 @@ SPREAD_PROBE = [
     # DSpark drafter writes all five drafts in one pass
     # (research/model_kimi_k31pro.md).
     dict(model='K31P', gpu='B300', wdt='fp8', kv='fp8', ngpu=8, tp=8),
+    # H200 QSA + n-gram MoE on one GPU, the vLLM recipe's TP1 layout, and
+    # its NVFP4 experts on DP2 of single B300s
+    # (research/model_qwen4_35ba3b.md).
+    dict(model='Q4A3B', gpu='H200', wdt='fp8', kv='fp8', ngpu=1, tp=1),
+    dict(model='Q4A3B', gpu='B300', wdt='nvfp4', kv='fp8', ngpu=2, tp=1),
 ]
 # how many knobs of the sweep each anchor gets (the first anchor gets all of
 # them; the others cover the knobs most likely to interact with topology)
