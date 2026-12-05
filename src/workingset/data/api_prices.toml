@@ -853,48 +853,6 @@ cache_read = 0.085
 cache_write = 0.53125
 
 [[apis]]
-key = "qwen3.6-35b-a3b"
-name = "Qwen3.6-35B-A3B"
-vendor = "Alibaba"
-api_id = "qwen3.6-35b-a3b"
-ws_model = "35BA3B"
-
-[[apis.bands]]
-above_tokens = 0
-input = 0.375
-output = 2.25
-cache = [
-  { ttl_s = 300, read = 0.375, write = 0.375 },
-]
-
-[apis.source]
-url = "https://www.alibabacloud.com/help/en/model-studio/model-pricing"
-read = "2026-11-04"
-quote = "qwen3.6-35b-a3b | International | 0<Token<=256K | $0.375 | $2.25 | $2.25 | No free quota"
-
-[apis.cache]
-kind = "none: not in either supported-model list"
-ttl = "no context cache"
-url = "https://www.alibabacloud.com/help/en/model-studio/context-cache"
-quote = "qwen3.6-35b-a3b is in neither the explicit-cache nor the implicit-cache supported-model list (International)."
-
-[apis.quality]
-tb40 = 0.0
-runs_passed = 0
-runs = 198
-aa = "qwen3-6-35b-a3b"
-aa_name = "Qwen3.6 35B A3B (Reasoning)"
-effort = "reasoning"
-read = "2026-11-04"
-url = "https://artificialanalysis.ai/models/qwen3-6-35b-a3b"
-
-[apis.openrouter]
-id = "qwen/qwen3.6-35b-a3b"
-url = "https://openrouter.ai/api/v1/models/qwen/qwen3.6-35b-a3b/endpoints"
-read = "2026-11-04"
-note = "no endpoint run by Alibaba on OpenRouter; resellers only"
-
-[[apis]]
 key = "qwen3.8-max"
 name = "Qwen3.8 Max"
 vendor = "Alibaba"

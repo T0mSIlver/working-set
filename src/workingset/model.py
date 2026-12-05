@@ -6,7 +6,7 @@ package; `scripts/scenario_model.py` is a compatibility alias of this module). I
 methodology as the baseline scripts (warm_whisker.py / real_mns.py) and
 generalizes it along the axes we now want to explore:
 
-  * model         : 27B (dense sibling), 35B-A3B (MoE, ~3B active),
+  * model         : 27B (dense sibling), Qwen4-35B-A3B (MoE, ~3B active),
                     Mistral-Medium-3.5-128B (dense GQA), GLM-5.3 (744B-A40B
                     MoE, MLA + DeepSeek Sparse Attention)
   * gpu           : H200 (calibrated baseline) or B300 (Blackwell Ultra)
@@ -199,10 +199,9 @@ MEASURED_POOL_TOKENS_27B_TP2_FP16 = 3_233_564
 #   union="linear"   : min(P x per-token, total) -- no-overlap upper bound
 # A spec-on/spec-off pair at one n measures where reality sits.
 #
-# All 35B-A3B constants come from the PUBLISHED Qwen/Qwen3.6-35B-A3B-FP8
-# config.json (40 layers = 30 DeltaNet + 10 full-attn, 2 KV heads x 256,
-# 256 experts / 8 routed + 1 shared, vocab 248,320). Full derivations and
-# the assumption ledger: research/model_35ba3b.md.
+# Every model's constants come from its PUBLISHED config.json or checkpoint
+# headers (src/workingset/data/catalog.toml); the derivations and assumption
+# ledgers are in research/model_*.md.
 # ============================================================================
 # ---- DECODE: one step-time equation ----------------------------------------
 # A decode step of one replica group (tp GPUs) holding n sequences at draft
@@ -708,7 +707,7 @@ def check_dtype_supported(model: Model, topo: Topology) -> None:
 # TOPOLOGY  — a DP x TP grid of GPUs
 # ----------------------------------------------------------------------------
 # The unit DP replicates is a GROUP of `tp` GPUs, not a GPU. That distinction is
-# invisible while a model fits in one GPU (the 27B and 35B-A3B on either part)
+# invisible while a model fits in one GPU (the 27B and Qwen4-35B-A3B on either part)
 # and load-bearing wherever one does not:
 #
 #     min TP to fit FP8 weights      H200    B300
@@ -1269,7 +1268,7 @@ def mfu_ceiling(model: Model, topo: Topology,
     """Compute-leg MFU solved so that a first (cache-empty) chunk of `chunk`
     tokens nets exactly `mfu_anchor` effective MFU once the per-pass
     overhead is added. Slightly above the anchor (0.4514 for the 27B on one
-    H200, 0.4623 for the 35B-A3B — the more overhead, the more headroom the
+    H200, 0.4625 for Qwen4-35B-A3B — the more overhead, the more headroom the
     compute leg must carry)."""
     ref = prefill_flops(model, chunk)[2]
     inv = (1.0 / mfu_anchor
@@ -1300,7 +1299,7 @@ def mfu_effective(model: Model, topo: Topology, chunk: float,
     """Achieved fraction of dense peak for a first chunk of `chunk` tokens —
     the curve that answers why max_num_batched_tokens sits high: at the
     32,768 anchor this is mfu_anchor by construction; at 2,048 the 27B still
-    holds ~43% but the 35B-A3B falls to ~28% and GLM-5.2/TP8 to ~25% (too
+    holds ~43% but Qwen4-35B-A3B falls to ~28% and GLM-5.2/TP8 to ~25% (too
     little active-param compute to hide the full expert-bank stream)."""
     return (prefill_flops(model, chunk)[2]
             / (peak_flops(topo)
@@ -1323,7 +1322,7 @@ def miss_context_seconds(model: Model, topo: Topology, context: float,
     chunk are the deliberate exception: they are one small pass whose
     effective MFU sits below the anchor, so they cost genuinely more than
     the flat model said (~+10% at the reference workload's p5 length for
-    the 35B-A3B, ~+13% for GLM-5.2) — that increase is the model's point
+    Qwen4-35B-A3B, ~+13% for GLM-5.2) — that increase is the model's point
     (short passes amortise the weight stream worse), not an artefact."""
     if chunk <= 0:
         raise ValueError(f"chunk must be > 0, got {chunk!r}")
@@ -2056,8 +2055,8 @@ def _warm_once(full, prefix, is_cold, is_sub, pool_tokens, ram_gib,
     recurrent state (a warm hit needs the state, not just the attention KV), so
     each session is charged `deltanet_state` in KV-token equivalents. The
     baseline scripts omitted this charge; for the reference workload it costs
-    ~10-20% of warm capacity (state/kv_bpt = 2.4k tok-equiv for 27B, 3.3k for
-    35B-A3B, vs a median unique length of ~16k).
+    ~10-20% of warm capacity (state/kv_bpt = 2.4k tok-equiv for 27B, 2.9k for
+    Qwen4-35B-A3B, vs a median unique length of ~16k).
     """
     unique = np.where(is_cold, full, np.maximum(full - prefix, 0.0))
     state_tok = model.deltanet_state / model.kv_bpt
@@ -3661,7 +3660,7 @@ def energy_cost(model: Model, topo: Topology, wl: Workload, rate_group: float,
 # SELF-CHECKS  (uv run python -m workingset.model, or `ws selfcheck`)
 # ============================================================================
 def _selfcheck():
-    m27, m35 = MODELS["27B"], MODELS["35BA3B"]
+    m27, mq = MODELS["27B"], MODELS["Q4A3B"]
     t1, tp2 = TOPOLOGIES["1xH200"], TOPOLOGIES["2xH200-TP2"]
 
     # calibration: 27B/1xH200 reproduces the measured pool by construction
@@ -3669,25 +3668,19 @@ def _selfcheck():
         "27B/1xH200 pool must equal the measured 2.77M-token anchor"
     assert ACT_RESERVE > 0, "activation reserve must be positive"
 
-    # 35B-A3B constants: internal identities from the published config
-    assert m35.kv_bpt == 10 * 2 * 256 * 2 * 1               # 10 KiB/token FP8
-    assert m35.w_route_pertok == 8 * (3 * 2048 * 512) * 40  # 8 routed experts
-    assert m35.w_route_total == 256 * (3 * 2048 * 512) * 40 # 256 experts
-    assert abs(m35.w_route_total / m35.w_route_pertok - 32) < 1e-9  # kink at n=32
-    active = m35.w_decode_shared + m35.w_route_pertok
-    assert 2.8e9 < active < 3.1e9, "active bytes/token should be ~3B (published)"
-    assert m35.w_resident > m35.w_route_total + m35.w_decode_shared, \
+    # the resident weights must exceed the bytes one decode step can touch
+    assert mq.w_resident > mq.w_route_total + mq.w_decode_shared, \
         "resident weights must exceed the bytes decode can touch in one step"
 
     # decode monotonicity + union bracketing
     mns = np.arange(1, 129)
     wl = Workload()
-    for mdl in (m27, m35):
+    for mdl in (m27, mq):
         _, p50, _, agg = decode_curves(mdl, t1, wl, [1, 8, 64], n_iter=300)
         assert p50[0] > p50[1] > p50[2] > 0
         assert agg[2] > agg[0]
     for n in (1, 8, 32, 64):
-        assert m35.w_decode(n, "coverage") <= m35.w_decode(n, "linear") + 1e-6
+        assert mq.w_decode(n, "coverage") <= mq.w_decode(n, "linear") + 1e-6
 
     # KV dtype switch: FP16 doubles bytes/token -> pool halves exactly; the
     # FP16 27B pool must land inside the baseline's MEASURED FP16 interval
@@ -3707,8 +3700,8 @@ def _selfcheck():
     assert abs(tokens_per_step(0.971, 3) - (1 - 0.971 ** 4) / (1 - 0.971)) < 1e-12
     assert abs(tokens_per_step((0.9, 0.8), 2) - (1 + 0.9 + 0.72)) < 1e-12
     assert with_kv_dtype(m27, "fp8") is m27          # fp8 = identity
-    _, p16, _, _ = decode_curves(with_kv_dtype(m35, "fp16"), t1, wl, [64], n_iter=300)
-    _, p8, _, _ = decode_curves(m35, t1, wl, [64], n_iter=300)
+    _, p16, _, _ = decode_curves(with_kv_dtype(mq, "fp16"), t1, wl, [64], n_iter=300)
+    _, p8, _, _ = decode_curves(mq, t1, wl, [64], n_iter=300)
     assert p16[0] < p8[0], "FP16 KV must decode slower (double KV read)"
 
     # arbitrary-N topologies: TP2 matches the legacy constants; pools grow
@@ -3716,12 +3709,12 @@ def _selfcheck():
     assert abs(tp_efficiency(2) - TP_EFFICIENCY) < 1e-12
     assert tp_efficiency(1) == 1.0 and tp_efficiency(8) < tp_efficiency(4) < tp_efficiency(2)
     assert topology("tp", 2) == TOPOLOGIES["2xH200-TP2"]
-    pools = [kv_pool_tokens(m35, topology("tp", n)) for n in (1, 2, 4, 8)]
+    pools = [kv_pool_tokens(mq, topology("tp", n)) for n in (1, 2, 4, 8)]
     assert pools == sorted(pools) and pools[0] < pools[-1]
     for n in (2, 4, 8):
         dp = topology("dp", n)
         assert dp.replicas == n
-        assert abs(kv_pool_tokens(m35, dp) - kv_pool_tokens(m35, t1)) < 1
+        assert abs(kv_pool_tokens(mq, dp) - kv_pool_tokens(mq, t1)) < 1
     for bad in (0, -1, 1.5):
         try:
             topology("tp", bad); raise AssertionError("expected ValueError")
@@ -3739,11 +3732,11 @@ def _selfcheck():
     assert topology_grid(1, 2).kind == "tp" and topology_grid(2, 1).kind == "dp"
     # a group's pool and bandwidth depend ONLY on tp; dp replicates them untouched
     for tp in (1, 2, 4):
-        base_pool = kv_pool_tokens(m35, topology_grid(1, tp))
+        base_pool = kv_pool_tokens(mq, topology_grid(1, tp))
         base_bw = effective_bw(topology_grid(1, tp))
         for dp in (1, 3, 8):
             t = topology_grid(dp, tp)
-            assert abs(kv_pool_tokens(m35, t) - base_pool) < 1, \
+            assert abs(kv_pool_tokens(mq, t) - base_pool) < 1, \
                 "per-group pool must be independent of dp"
             assert effective_bw(t) == base_bw, "DP adds groups, never widens one"
     for bad in ((0, 4), (4, 0), (1.5, 4), (4, -1)):
@@ -3864,11 +3857,11 @@ def _selfcheck():
     # under float rounding). Every real model here has material weights, so the
     # totals must rise along node_splits, which is ordered widest-DP first. The
     # margin scales with W: on 8 GPUs, TP8 beats the widest fitting DP split by
-    # 1.36x for the 35B-A3B (35.5 GB), 1.91x for MM35 (133.6 GB) and 2.34x for
+    # 1.42x for Qwen4-35B-A3B (39.7 GB), 1.91x for MM35 (133.6 GB) and 2.34x for
     # GLM-5.3 (755.5 GB). DP buys cache isolation and routing headroom, never
     # capacity.
     for mk, gk in (("GLM52", "B300"), ("MM35", "H200"),
-                   ("MM35", "B300"), ("35BA3B", "H200")):
+                   ("MM35", "B300"), ("Q4A3B", "H200")):
         sys_tot = [t.replicas * kv_pool_tokens(MODELS[mk], t)
                    for t in node_splits(MODELS[mk], gk, node=8)]
         assert sys_tot == sorted(sys_tot), \
@@ -3885,7 +3878,7 @@ def _selfcheck():
     # ...and the strictness is conditional on a material weight charge: a
     # weightless model is FLAT across every split, not rising. The docs say
     # "strictly raises" for real models only.
-    weightless = replace(m35, w_resident=0.0)
+    weightless = replace(mq, w_resident=0.0)
     flat = [t.replicas * kv_pool_tokens(weightless, t)
             for t in node_splits(weightless, "H200", node=8)]
     assert len(set(flat)) == 1, f"weightless model must be flat, got {flat}"
@@ -3938,12 +3931,13 @@ def _selfcheck():
             pass
 
     # NVFP4 identities (research/nvfp4.md, research/model_glm52.md):
-    m35_4 = with_weight_dtype(m35, "nvfp4")
-    assert m35_4.w_route_total == 32_212_254_720 * 0.5625       # exact 0.5625 B/param
-    assert abs(m35_4.w_route_total / m35_4.w_route_pertok - 32) < 1e-9  # kink stays n=32
-    assert m35_4.w_resident < m35.w_resident                    # checkpoint shrinks...
-    assert m35_4.w_decode_shared > m35.w_decode_shared          # ...but BF16 exclusions
-    glm_4 = with_weight_dtype(glm, "nvfp4")                     #    weigh on shared reads
+    mq_4 = with_weight_dtype(mq, "nvfp4")
+    assert mq_4.w_route_total == 256 * 1_769_496 * 40         # measured expert bytes
+    assert abs(mq_4.w_route_total / mq_4.w_route_pertok - 32) < 1e-9  # kink stays n=32
+    assert mq_4.w_resident < mq.w_resident                    # checkpoint shrinks
+    assert mq_4.w_decode_shared == mq.w_decode_shared         # experts-only recipe
+    glm_4 = with_weight_dtype(glm, "nvfp4")                     # BF16 exclusions weigh on
+                                                                # GLM's shared reads
     assert abs(glm_4.w_resident / 465e9 - 1) < 0.005, \
         "GLM-5.3 NVFP4 resident must stay near the vLLM recipe's ~465 GB"
     assert glm_4.w_route_total == 256 * 21_233_688 * 75
@@ -4139,7 +4133,7 @@ def _selfcheck():
     # ("dcp") topology at a TP the KV heads divide stores ONE copy, so every
     # published number is untouched; the "replicate" arm pays tp/kv_heads
     # copies past the heads, and the single-latent models pay it at every tp > 1
-    for mk, heads in (("27B", 4), ("35BA3B", 2), ("MM35", 8), ("GLM52", 1),
+    for mk, heads in (("27B", 4), ("MM35", 8), ("GLM52", 1),
                       ("DSV4F", 1), ("DSV4FV", 1), ("DSV41F", 1), ("Q38FN", 2),
                       ("GLM53F", 1), ("ML4", 1), ("K31P", 1), ("Q4A3B", 2)):
         assert MODELS[mk].kv_heads == heads, mk
@@ -4176,7 +4170,11 @@ def _selfcheck():
     b8 = topology_grid(1, 8, "B300")
     assert abs(kv_pool_tokens(glm, b8r) * 8 - kv_pool_tokens(glm, b8)) < 1e-6
     assert kv_pool_tokens(mm, b8r) == kv_pool_tokens(mm, b8)          # 8 heads: no copies
-    assert abs(kv_pool_tokens(m35, b8r) * 4 - kv_pool_tokens(m35, b8)) < 1e-6
+    # Qwen4-35B-A3B: 2 KV heads copied x4 at tp 8, the 1-head indexer x8
+    mq_attn = mq.kv_bpt - mq.kv_index_bpt
+    assert abs(kv_pool_tokens(mq, b8r)
+               - kv_pool_tokens(mq, b8) * mq.kv_bpt
+               / (4 * mq_attn + 8 * mq.kv_index_bpt)) < 1e-6
     assert "[KV replicated]" in b8r.name and "[KV replicated]" not in b8.name
     assert topology_grid(1, 1, "B300", "replicate").name == "1xB300"
     p_r = warm_capacity(glm, b8r, wl, n_iter=60)[1]
@@ -4227,11 +4225,11 @@ def _selfcheck():
     assert q38_16.kv_decode_bpt == q38.kv_decode_bpt
 
     # Qwen4-35B-A3B identities (research/model_qwen4_35ba3b.md): Qwen3.8-
-    # Flash-Next's layout at the 35B-A3B's widths
+    # Flash-Next's layout at Qwen3.6-35B-A3B's widths
     q4 = MODELS["Q4A3B"]
     assert q4.kv_bpt == 11 * 2 * 256 * 2 + 11 * 132 / 4         # 10 QSA + the MTP layer
     assert q4.kv_index_bpt == 11 * 132 / 4
-    assert q4.deltanet_state == MODELS["35BA3B"].deltanet_state  # same DeltaNet widths
+    assert q4.deltanet_state == 30 * (32 * 128 * 128 * 2 + 8_192 * 4 * 2)  # 30 DN layers: bf16 state + conv
     assert q4.w_route_pertok == 8 * 3_146_496 * 40              # FP8 experts + f32 block scales
     assert q4.w_route_total == 256 * 3_146_496 * 40
     assert abs(q4.w_route_total / q4.w_route_pertok - 32) < 1e-9
@@ -4254,7 +4252,7 @@ def _selfcheck():
     assert with_gpu(q4n, "H200") is q4n                         # the recipe serves it on H200 too
     assert kv_pool_tokens(q4n, topology_grid(1, 1, "H200")) > kv_pool_tokens(q4, topology_grid(1, 1, "H200"))
     for bad_call in (lambda: with_kv_dtype(q4n, "nvfp4"),         # one-way door
-                     lambda: with_kv_dtype(MODELS["35BA3B"], "nvfp4")):   # not trained for it
+                     lambda: with_kv_dtype(MODELS["27B"], "nvfp4")):      # not trained for it
         try:
             bad_call(); raise AssertionError("expected ValueError")
         except ValueError:
@@ -4324,12 +4322,12 @@ def _selfcheck():
     # context caps (owner decision 2026-07): Qwens + GLM allow up to 1M
     # (Qwen native 262k, 1M via YaRN); Mistral's hard model max is 262,144;
     # the DeepSeek Flash models are natively 1M (YaRN x16 baked into the config)
-    assert (m27.max_ctx == m35.max_ctx == glm.max_ctx == ds4.max_ctx == ds4v.max_ctx
+    assert (m27.max_ctx == mq.max_ctx == glm.max_ctx == ds4.max_ctx == ds4v.max_ctx
             == dsf.max_ctx
             == q38.max_ctx == g53.max_ctx == 1_048_576)
     assert mm.max_ctx == 262_144
     wl_1m = replace(wl, cap=1_048_576)
-    assert warm_capacity(m35, t1, wl_1m, n_iter=40)[1] > 0     # 1M cap runs
+    assert warm_capacity(mq, t1, wl_1m, n_iter=40)[1] > 0     # 1M cap runs
     for fn in (lambda: warm_capacity(mm, tp2, wl_1m, n_iter=1),
                lambda: decode_curves(mm, tp2, wl_1m, [1], n_iter=10)):
         try:
@@ -4390,31 +4388,31 @@ def _selfcheck():
         assert aggn[2] > aggn[0]
 
     # warm capacity sanity: pool grows => capacity grows
-    lo = warm_capacity(m35, t1, wl, n_iter=120)[1]
-    hi = warm_capacity(m35, tp2, wl, n_iter=120)[1]
+    lo = warm_capacity(mq, t1, wl, n_iter=120)[1]
+    hi = warm_capacity(mq, tp2, wl, n_iter=120)[1]
     assert 0 < lo < hi
     # charging the per-session recurrent state must shrink capacity
     import dataclasses
-    m35_nostate = dataclasses.replace(m35, deltanet_state=0.0)
-    assert warm_capacity(m35_nostate, t1, wl, n_iter=120)[1] > lo
+    mq_nostate = dataclasses.replace(mq, deltanet_state=0.0)
+    assert warm_capacity(mq_nostate, t1, wl, n_iter=120)[1] > lo
     # user-class count must be below the all-sessions count
-    assert warm_capacity(m35, t1, wl, n_iter=120, which="user")[1] < lo
+    assert warm_capacity(mq, t1, wl, n_iter=120, which="user")[1] < lo
     # CPU offload is STORAGE ONLY: it adds warm sessions in host RAM but must
     # leave the GPU-resident count (the decode-concurrency basis) untouched.
     kw = dict(n_iter=60, draw=16_000)
-    g_off = warm_capacity(m35, t1, wl, ram_gib=600, which="gpu", **kw)
-    g_non = warm_capacity(m35, t1, wl, ram_gib=0, which="gpu", **kw)
-    a_off = warm_capacity(m35, t1, wl, ram_gib=600, which="all", **kw)
+    g_off = warm_capacity(mq, t1, wl, ram_gib=600, which="gpu", **kw)
+    g_non = warm_capacity(mq, t1, wl, ram_gib=0, which="gpu", **kw)
+    a_off = warm_capacity(mq, t1, wl, ram_gib=600, which="all", **kw)
     assert np.array_equal(g_off, g_non), \
         "CPU offload must not change the GPU-resident warm count"
     assert a_off[1] > g_off[1], "offload must add warm STORAGE beyond HBM"
     # the offloaded tier is a per-draw statistic, zero without a RAM buffer
-    assert np.all(warm_capacity(m35, t1, wl, ram_gib=0, which="offload", **kw) == 0)
-    o_off = warm_capacity(m35, t1, wl, ram_gib=600, which="offload", **kw)
+    assert np.all(warm_capacity(mq, t1, wl, ram_gib=0, which="offload", **kw) == 0)
+    o_off = warm_capacity(mq, t1, wl, ram_gib=600, which="offload", **kw)
     assert 0 < o_off[0] <= o_off[1] <= o_off[2]
     for bad in ("ALL", "cpu", ""):
         try:
-            warm_capacity(m35, t1, wl, n_iter=1, which=bad)
+            warm_capacity(mq, t1, wl, n_iter=1, which=bad)
             raise AssertionError("expected ValueError")
         except ValueError:
             pass
@@ -4450,9 +4448,9 @@ def _selfcheck():
     # MoE prefills far cheaper than a SMALLER dense model: a token routes to
     # 8 of 256 experts however long the chunk is. This is the extension's most
     # load-bearing new claim, so it is asserted, not just printed.
-    assert (prefill_tokens_per_s(m35, tp2, CH)
+    assert (prefill_tokens_per_s(mq, tp2, CH)
             > 5 * prefill_tokens_per_s(m27, tp2, CH)), \
-        "35B-A3B must prefill >5x faster than the dense 27B"
+        "Qwen4-35B-A3B must prefill >5x faster than the dense 27B"
     # the pair-count telescopes: a chunked context costs exactly one big pass
     # (chunking bounds the spike, not the total), and the second chunk pays
     # its cross-attention over the first
@@ -4476,20 +4474,20 @@ def _selfcheck():
             > prefill_context_seconds(m27, tp2, _el, CH)), \
         "expected miss cost must price the heavy tail, not the mean draw"
     # ---- MFU(chunk): anchor, monotonicity, and who pays most (chart E) -----
-    for mdl in (m27, m35):
+    for mdl in (m27, mq):
         assert abs(mfu_effective(mdl, tp2, CHUNK_DEFAULT) - MFU_DEFAULT) < 1e-12, \
             "effective MFU at the 32,768 anchor must equal the calibrated default"
     assert (mfu_effective(m27, tp2, 2_048)
             < mfu_effective(m27, tp2, 8_192)
             < mfu_effective(m27, tp2, CHUNK_DEFAULT)), \
         "effective MFU must rise with chunk size (overhead amortises)"
-    assert mfu_effective(m35, tp2, 2_048) < mfu_effective(m27, tp2, 2_048), \
+    assert mfu_effective(mq, tp2, 2_048) < mfu_effective(m27, tp2, 2_048), \
         "the MoE must degrade harder at small chunks (full expert-bank stream)"
     assert (miss_context_seconds(m27, tp2, 180_000, 2_048)
             > miss_context_seconds(m27, tp2, 180_000, 16_384)
             > miss_context_seconds(m27, tp2, 180_000, 65_536)), \
         "miss cost must fall as the chunk grows (fewer passes pay overhead)"
-    for mdl, tol in ((m27, 0.01), (m35, 0.02)):
+    for mdl, tol in ((m27, 0.01), (mq, 0.02)):
         assert abs(miss_context_seconds(mdl, tp2, 180_000, CHUNK_DEFAULT)
                    / prefill_context_seconds(mdl, tp2, 180_000, CHUNK_DEFAULT)
                    - 1) < tol, \
@@ -4577,9 +4575,9 @@ def _selfcheck():
     # ...and the branch's thesis: the MoE's spike tolerance beats the dense
     # 27B by MORE than its prefill-speed ratio, because a cheap miss and a
     # cheap warm turn are the same property seen twice
-    b_moe = spike_tolerance(m35, tp2, wl, SLA, RATE, CH, TURN)
+    b_moe = spike_tolerance(mq, tp2, wl, SLA, RATE, CH, TURN)
     speed_x = (cold_request_seconds(m27, tp2, wl, CH)
-               / cold_request_seconds(m35, tp2, wl, CH))
+               / cold_request_seconds(mq, tp2, wl, CH))
     assert b_moe / b_dense > speed_x > 1, \
         "MoE spike tolerance must beat dense by more than the prefill ratio"
     # the drain is not free for anyone: warm decoders lose real output tokens
@@ -4650,7 +4648,7 @@ def _selfcheck():
         "slowed limit past the knee must be W + K"
     # the algebraic heart of section 9: the queue diverges before the server
     # does, so the latency ceiling is ALWAYS strictly inside saturation
-    for mdl, tp in ((m27, tp2), (m27, t1), (m35, tp2)):
+    for mdl, tp in ((m27, tp2), (m27, t1), (mq, tp2)):
         lat = max_users_latency(mdl, tp, wl, CH, SLA, TURN)
         sat = max_users_saturation(mdl, tp, wl, CH, TURN)
         assert 0 < lat < sat, \
